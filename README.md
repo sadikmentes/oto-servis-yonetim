@@ -1,8 +1,7 @@
 # Menteş Otomotiv — Servis Yönetim Sistemi
 
-Oto servis için müşteri, araç, iş emri, stok, fatura ve randevu yönetimi sağlayan
-Flask tabanlı web uygulaması. Ayrıca araçlara özel **QR kodlu, herkese açık servis
-geçmişi** sayfası ve müşterilerin **plaka + telefon** ile geçmişlerini sorgulayabildiği
+Oto servis için müşteri, araç, iş emri, stok, fatura ve randevu yönetimi sağlayan, işletme sahibinin aylık mali raporlarını görebildiği müşterilerine bakım hatırlatması ve randevu oluşturma özellikleri olan
+Flask tabanlı web uygulaması. Ayrıca araçlara özel **QR kodlu servis geçmişi görüntüleyebilme özelliği  ya da müşterilerin **plaka + telefon** ile geçmişlerini sorgulayabildiği
 bir tanıtım sitesi içerir.
 
 <img width="1904" height="908" alt="Ekran görüntüsü 2026-07-11 004223" src="https://github.com/user-attachments/assets/760d95c7-3f73-48e8-be57-72ddc6d1bd12" />
