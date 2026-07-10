@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ vehicle.plate }} – Servis Geçmişi | Menteş Otomotiv</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { background: #f0f4f8; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .brand-header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+      color: white;
+      padding: 1.5rem 0 2.5rem;
+      text-align: center;
+    }
+    .brand-header .logo { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; }
+    .brand-header .sub { font-size: 0.9rem; opacity: 0.8; }
+    .plate-hero {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: white;
+      color: #1e3a5f;
+      font-weight: 900;
+      font-size: 1.5rem;
+      letter-spacing: 3px;
+      padding: 0.5rem 1.5rem;
+      border-radius: 8px;
+      border: 3px solid #1e3a5f;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      margin-top: 1rem;
+    }
+    .content-card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      margin-bottom: 1rem;
+    }
+    .card-head {
+      padding: 1rem 1.25rem 0.75rem;
+      border-bottom: 1px solid #f0f0f0;
+      font-weight: 700;
+      color: #1e3a5f;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    .info-item {
+      padding: 0.65rem 1.25rem;
+      border-bottom: 1px solid #f8f8f8;
+    }
+    .info-item:nth-child(odd) { border-right: 1px solid #f8f8f8; }
+    .info-label { font-size: 0.72rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+    .info-value { font-weight: 600; color: #1a1a2e; font-size: 0.95rem; }
+    .wo-card {
+      border: none;
+      border-left: 4px solid #2563eb;
+      background: #f8faff;
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 0.75rem;
+      padding: 1rem 1.25rem;
+    }
+    .wo-card.completed { border-color: #16a34a; background: #f0fdf4; }
+    .wo-date { font-size: 0.82rem; color: #444; font-weight: 600; }
+    .wo-km { font-size: 0.78rem; color: #888; }
+    .wo-title { font-weight: 700; color: #1e3a5f; margin: 0.25rem 0; }
+    .wo-num { display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:34px; padding:0 9px; border-radius:17px; background:#2563eb; color:#fff; font-weight:800; font-size:0.82rem; flex-shrink:0; }
+    .wo-card.completed .wo-num { background:#16a34a; }
+    .wo-oplabel { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.6px; color:#8a8a8a; margin:0.7rem 0 0.25rem; font-weight:800; }
+    .intro-note { background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a5f; border-radius:14px; padding:0.85rem 1.1rem; font-size:0.9rem; display:flex; align-items:flex-start; gap:0.6rem; margin-bottom:1rem; line-height:1.4; }
+    .intro-note i { color:#2563eb; margin-top:3px; font-size:1rem; }
+    .op-item {
+      font-size: 0.85rem;
+      color: #444;
+      padding: 0.2rem 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.4rem;
+    }
+    .op-item::before { content: '•'; color: #2563eb; font-weight: bold; flex-shrink: 0; margin-top: 1px; }
+    .badge-status {
+      font-size: 0.7rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .badge-waiting { background: #fef3c7; color: #92400e; }
+    .badge-completed { background: #dcfce7; color: #166534; }
+    .footer-brand {
+      text-align: center;
+      padding: 2rem 0;
+      color: #888;
+      font-size: 0.82rem;
+    }
+    .footer-brand a { color: #2563eb; text-decoration: none; font-weight: 600; }
+    @media (max-width: 480px) {
+      .info-grid { grid-template-columns: 1fr; }
+      .info-item:nth-child(odd) { border-right: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="brand-header">
+  <div class="logo"><i class="fas fa-car-side me-2"></i>Menteş Otomotiv</div>
+  <div class="sub">Araç Servis Geçmişi</div>
+  <div>
+    <span class="plate-hero">{{ vehicle.plate }}</span>
+  </div>
+</div>
+
+<div class="container" style="max-width:680px; margin-top:-1.5rem;">
+
+  <div class="intro-note">
+    <i class="fas fa-circle-info"></i>
+    <span>Bu sayfada <strong>{{ vehicle.plate }}</strong> plakalı aracınıza yapılan tüm
+      servis ve bakım işlemlerini görüntülüyorsunuz. Bilgiler servisimiz tarafından güncellenir.</span>
+  </div>
+
+  <!-- Araç Bilgileri -->
+  <div class="content-card">
+    <div class="card-head"><i class="fas fa-car text-primary"></i> Araç Bilgileri</div>
+    <div class="info-grid">
+      <div class="info-item">
+        <div class="info-label">Marka / Model</div>
+        <div class="info-value">{{ vehicle.brand }} {{ vehicle.model }}</div>
+      </div>
+      {% if vehicle.year %}
+      <div class="info-item">
+        <div class="info-label">Yıl</div>
+        <div class="info-value">{{ vehicle.year }}</div>
+      </div>
+      {% endif %}
+      {% if vehicle.color %}
+      <div class="info-item">
+        <div class="info-label">Renk</div>
+        <div class="info-value">{{ vehicle.color }}</div>
+      </div>
+      {% endif %}
+      {% if vehicle.fuel_type %}
+      <div class="info-item">
+        <div class="info-label">Yakıt</div>
+        <div class="info-value">{{ vehicle.fuel_type }}{% if vehicle.turbo %} <span class="badge" style="background:#ef4444;color:white;font-size:0.65rem">Turbo</span>{% endif %}</div>
+      </div>
+      {% endif %}
+      {% if vehicle.mileage %}
+      <div class="info-item">
+        <div class="info-label">Güncel Kilometre</div>
+        <div class="info-value">{{ '{:,}'.format(vehicle.mileage).replace(',','.') }} km</div>
+      </div>
+      {% endif %}
+      {% if vehicle.oil_type %}
+      <div class="info-item">
+        <div class="info-label">Motor Yağı</div>
+        <div class="info-value">{{ vehicle.oil_type }}{% if vehicle.oil_brand %} ({{ vehicle.oil_brand }}){% endif %}</div>
+      </div>
+      {% endif %}
+      {% if vehicle.next_oil_change_km %}
+      <div class="info-item">
+        <div class="info-label">Sonraki Yağ Değişimi</div>
+        <div class="info-value {% if vehicle.mileage and vehicle.next_oil_change_km <= vehicle.mileage %}text-danger{% else %}text-success{% endif %}">
+          {{ '{:,}'.format(vehicle.next_oil_change_km).replace(',','.') }} km
+        </div>
+      </div>
+      {% endif %}
+      {% if vehicle.tire_size %}
+      <div class="info-item">
+        <div class="info-label">Lastik Ebatı</div>
+        <div class="info-value">{{ vehicle.tire_size }}</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Servis Geçmişi -->
+  <div class="content-card">
+    <div class="card-head"><i class="fas fa-history text-success"></i> Servis Geçmişi <span class="ms-1 badge bg-primary rounded-pill">{{ work_orders | length }}</span></div>
+    <div class="p-3">
+      {% if work_orders %}
+        {% for wo in work_orders %}
+        <div class="wo-card {% if wo.status == 'completed' %}completed{% endif %}">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="wo-num">#{{ loop.revindex }}</span>
+              <div>
+                <div class="wo-date"><i class="fas fa-calendar-alt me-1"></i>{{ wo.created_at | tr_date }}</div>
+                {% if wo.mileage_in %}
+                <div class="wo-km"><i class="fas fa-tachometer-alt me-1"></i>{{ '{:,}'.format(wo.mileage_in).replace(',','.') }} km</div>
+                {% endif %}
+              </div>
+            </div>
+            <span class="badge-status {% if wo.status == 'completed' %}badge-completed{% else %}badge-waiting{% endif %}">
+              {{ wo.status_display }}
+            </span>
+          </div>
+
+          {% if wo.complaint %}
+          <div class="wo-title">{{ wo.complaint }}</div>
+          {% endif %}
+
+          {% if wo.operations %}
+          <div class="wo-oplabel">Yapılan İşlemler</div>
+          <div>
+            {% for op in wo.operations %}
+            <div class="op-item">{{ op.description }}</div>
+            {% endfor %}
+          </div>
+          {% elif not wo.complaint %}
+          <div class="text-muted small mt-1"><i class="fas fa-wrench me-1"></i>Servis kaydı oluşturuldu.</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="text-center text-muted py-4">
+        <i class="fas fa-clipboard-list fa-2x mb-2 d-block opacity-25"></i>
+        Bu araç için henüz servis kaydı bulunmuyor.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- İletişim & Konum -->
+  <div class="content-card">
+    <div class="card-head"><i class="fas fa-map-marker-alt text-danger"></i> İletişim & Konum</div>
+    <div class="info-grid">
+      <div class="info-item" style="grid-column:1 / -1;">
+        <div class="info-label">Adres</div>
+        <div class="info-value">Hüseyin Okan Merzeci Bulvarı, Kurdali Mah. No 261/A · Toroslar / Mersin</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">Telefon</div>
+        <div class="info-value"><a href="tel:+905457181333" style="color:#2563eb;text-decoration:none;">+90 545 718 13 33</a></div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">E-posta</div>
+        <div class="info-value"><a href="mailto:sadikmentes2133@gmail.com" style="color:#2563eb;text-decoration:none;">sadikmentes2133@gmail.com</a></div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">Çalışma Saatleri</div>
+        <div class="info-value">Pzt – Cmt: 08:00 – 19:00<br>Pazar: Kapalı</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">Web</div>
+        <div class="info-value"><a href="https://mentesotomotiv.com" style="color:#2563eb;text-decoration:none;">mentesotomotiv.com</a></div>
+      </div>
+    </div>
+    <div class="p-3">
+      <a href="https://www.google.com/maps/dir/?api=1&destination=36.8272676,34.6176808"
+         target="_blank" rel="noopener" class="btn btn-primary w-100">
+        <i class="fas fa-diamond-turn-right me-2"></i>Yol Tarifi Al
+      </a>
+    </div>
+  </div>
+
+  <div class="footer-brand">
+    <i class="fas fa-shield-alt me-1 text-success"></i>
+    Bu sayfa <a href="https://mentesotomotiv.com">Menteş Otomotiv</a> tarafından sağlanmaktadır.<br>
+    <small>Bilgiler servis sisteminden otomatik alınmaktadır.</small>
+  </div>
+</div>
+
+</body>
+</html>

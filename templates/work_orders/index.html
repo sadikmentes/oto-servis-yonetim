@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Bekleyen İş Emirleri – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h4 class="page-title"><i class="fas fa-clock text-warning me-2"></i>Bekleyen İş Emirleri</h4>
+    <p class="text-muted mb-0">{{ orders | length }} bekleyen iş</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('work_orders.completed') }}" class="btn btn-outline-success">
+      <i class="fas fa-check-circle me-1"></i> Biten İşler
+    </a>
+    {% if current_user.role in ('admin','receptionist','technician') %}
+    <a href="{{ url_for('work_orders.new') }}" class="btn btn-primary">
+      <i class="fas fa-plus me-1"></i> Yeni İş Emri
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Filtreler -->
+<div class="card shadow-sm mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-9">
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+          <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Plaka, müşteri adı, tel, emir no...">
+        </div>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-primary flex-grow-1" type="submit">Ara</button>
+        {% if q %}
+        <a href="{{ url_for('work_orders.list') }}" class="btn btn-outline-secondary">Temizle</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Emir No</th>
+          <th>Araç</th>
+          <th>Müşteri</th>
+          <th>Usta</th>
+          <th>Oluşturma</th>
+          <th>Tahmini Teslim</th>
+          {% if current_user.role in ('admin','receptionist') %}<th>Toplam</th>{% endif %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for wo in orders %}
+        <tr class="{% if wo.is_overdue %}table-danger-soft{% endif %}">
+          <td>
+            <a href="{{ url_for('work_orders.detail', id=wo.id) }}" class="fw-bold text-decoration-none text-dark">
+              <code>{{ wo.order_no }}</code>
+            </a>
+          </td>
+          <td>
+            <a href="{{ url_for('vehicles.detail', id=wo.vehicle.id) }}" class="text-decoration-none">
+              <span class="plate-badge-sm">{{ wo.vehicle.plate }}</span>
+            </a>
+            <div class="small text-muted">{{ wo.vehicle.brand }} {{ wo.vehicle.model }}</div>
+          </td>
+          <td>
+            <a href="{{ url_for('customers.detail', id=wo.customer.id) }}" class="text-decoration-none small text-dark">
+              {{ wo.customer.name }}
+            </a>
+            <div class="small text-muted">{{ wo.customer.phone }}</div>
+          </td>
+          <td class="small">
+            {{ wo.technician.name if wo.technician else '–' }}
+            {% if wo.is_overdue %}<span class="badge bg-danger ms-1" title="Gecikmiş"><i class="fas fa-clock"></i></span>{% endif %}
+          </td>
+          <td class="small text-muted">{{ wo.created_at | tr_date }}</td>
+          <td class="small {% if wo.is_overdue %}text-danger fw-bold{% else %}text-muted{% endif %}">
+            {{ wo.estimated_delivery | tr_datetime if wo.estimated_delivery else '–' }}
+          </td>
+          {% if current_user.role in ('admin','receptionist') %}
+          <td class="small fw-semibold">
+            {{ wo.total_cost | currency }}
+            {% if wo.total_paid > 0 %}
+            <div class="fw-normal" style="font-size:.8em">
+              <span class="text-success">Alınan: {{ wo.total_paid | currency }}</span><br>
+              <span class="{% if wo.balance_due > 0 %}text-danger{% else %}text-success{% endif %}">Kalan: {{ wo.balance_due | currency }}</span>
+            </div>
+            {% endif %}
+          </td>
+          {% endif %}
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('work_orders.detail', id=wo.id) }}" class="btn btn-sm btn-outline-primary">
+                <i class="fas fa-eye"></i>
+              </a>
+              {% if current_user.role == 'admin' %}
+              <form method="post" action="{{ url_for('work_orders.delete', id=wo.id) }}"
+                    onsubmit="return confirm('İş emrini silmek istediğinizden emin misiniz?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-5">
+          <i class="fas fa-clipboard-list fa-3x mb-3 d-block opacity-25"></i>
+          {% if q %}Filtreyle eşleşen iş emri bulunamadı.{% else %}Bekleyen iş yok. 🎉{% endif %}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

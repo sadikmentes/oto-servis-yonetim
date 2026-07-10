@@ -1,0 +1,65 @@
+# Ortam değişkenleri — KESİNLİKLE commit etme
+.env
+*.env
+
+# Kişisel deploy/ops scriptleri — sunucu şifreleri içerir, GitHub'a GİRMEZ
+# (yalnızca kök dizindeki alt-çizgili scriptler; app/__init__.py gibi dosyalar ETKİLENMEZ)
+/_*.py
+/deploy.py
+/deploy_quick.py
+/fix_nginx.py
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# SQLite veritabanı (production'da yedekle, Git'te tutma)
+# Not: herhangi bir alt dizindeki DB'yi de yakalamak için genel desenler
+instance/*.db
+instance/*.db-shm
+instance/*.db-wal
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Deploy staging kopyası + orijinal görsel arşivi — MÜŞTERİ VERİSİ içerir, ASLA commit etme
+/_staging/
+/_gallery_originals/
+
+# Log dosyaları
+logs/*.log
+logs/*.log.*
+
+# Yüklenen dosyalar (prod'da S3/CDN'e taşı)
+static/uploads/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor/AI arac ayarlari
+.claude/
+
+# Artik/eski dosyalar (yerelde kalir, repoya girmez)
+/app_legacy.py
+/PROJE_RAPORU.txt

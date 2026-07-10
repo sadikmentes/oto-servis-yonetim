@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Hatırlatmalar – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h4 class="page-title"><i class="fas fa-bell text-warning me-2"></i>Servis Hatırlatmaları</h4>
+    <p class="text-muted mb-0">
+      {{ upcoming_count }} yaklaşan
+      {% if overdue_count > 0 %}<span class="badge bg-danger ms-2">{{ overdue_count }} gecikti</span>{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if show_done %}
+    <a href="{{ url_for('reminders.list') }}" class="btn btn-outline-warning"><i class="fas fa-clock me-1"></i>Aktif Hatırlatmalar</a>
+    {% else %}
+    <a href="{{ url_for('reminders.list') }}?done=1" class="btn btn-outline-success"><i class="fas fa-check me-1"></i>Tamamlananlar</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Durum</th>
+          <th>Servis Türü</th>
+          <th>Araç</th>
+          <th>Müşteri</th>
+          <th>Tarih</th>
+          {% if not show_done %}<th>Vade</th>{% endif %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reminders %}
+        <tr>
+          <td><span class="badge bg-{{ r.status_color }}">{{ r.status_label }}</span></td>
+          <td>
+            <div class="fw-semibold">{{ r.service_type }}</div>
+            {% if r.notes %}<div class="small text-muted">{{ r.notes }}</div>{% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('vehicles.detail', id=r.vehicle.id) }}" class="text-decoration-none">
+              <span class="plate-badge-sm">{{ r.vehicle.plate }}</span>
+            </a>
+            <div class="small text-muted">{{ r.vehicle.brand }} {{ r.vehicle.model }}</div>
+          </td>
+          <td>
+            <a href="{{ url_for('customers.detail', id=r.customer.id) }}" class="small text-dark text-decoration-none">
+              {{ r.customer.name }}
+            </a>
+            <div class="small text-muted">{{ r.customer.phone }}</div>
+          </td>
+          <td class="small">
+            {{ r.due_date.strftime('%d.%m.%Y') }}
+            {% if r.is_completed %}<div class="text-muted" style="font-size:0.7rem">Yapıldı: {{ r.completed_at | tr_date }}</div>{% endif %}
+          </td>
+          {% if not show_done %}
+          <td>
+            {% set d = r.days_until %}
+            {% if d < 0 %}<span class="text-danger fw-bold">{{ -d }} gün gecikmiş</span>
+            {% elif d == 0 %}<span class="text-danger fw-bold">Bugün!</span>
+            {% elif d <= 7 %}<span class="text-warning fw-bold">{{ d }} gün</span>
+            {% else %}<span class="text-muted">{{ d }} gün</span>{% endif %}
+          </td>
+          {% endif %}
+          <td>
+            <div class="d-flex gap-1">
+              {% if not r.is_completed %}
+              <form method="post" action="{{ url_for('reminders.complete', id=r.id) }}">
+                <button class="btn btn-sm btn-success" title="Tamamlandı olarak işaretle">
+                  <i class="fas fa-check"></i>
+                </button>
+              </form>
+              <a href="https://wa.me/90{{ r.customer.phone | replace('0','',1) | replace(' ','') | replace('-','') }}?text={{ 'Merhaba, ' + r.customer.name + '. ' + r.vehicle.plate + ' plakalı aracınızın ' + r.service_type + ' zamanı yaklaştı. Bilgi için arayabilirsiniz.' }}"
+                 target="_blank" class="btn btn-sm btn-outline-success" title="WhatsApp mesajı">
+                <i class="fab fa-whatsapp"></i>
+              </a>
+              {% endif %}
+              {% if current_user.role in ('admin','receptionist') %}
+              <form method="post" action="{{ url_for('reminders.delete', id=r.id) }}"
+                    onsubmit="return confirm('Hatırlatmayı silmek istediğinizden emin misiniz?')">
+                <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-5">
+          <i class="fas fa-bell-slash fa-3x mb-3 d-block opacity-25"></i>
+          {% if show_done %}Henüz tamamlanan hatırlatma yok.
+          {% else %}Aktif hatırlatma yok.{% endif %}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

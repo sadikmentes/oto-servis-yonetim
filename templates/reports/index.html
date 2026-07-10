@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Raporlar – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h4 class="page-title">Raporlar & Analizler</h4>
+    <p class="text-muted mb-0">Servis performans raporları</p>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+    <i class="fas fa-print me-1"></i> Yazdır
+  </button>
+</div>
+
+<!-- Aylık Özet -->
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-calendar-alt me-2 text-primary"></i>Aylık Özet (Son 6 Ay)</h6></div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Ay</th><th>İş Emri Sayısı</th><th>Ciro <small class="text-muted fw-normal">(işçilik)</small></th><th>Parça Maliyeti</th></tr>
+      </thead>
+      <tbody>
+        {% for row in monthly_summary %}
+        <tr>
+          <td class="fw-semibold">{{ row.month }}</td>
+          <td><span class="badge bg-info">{{ row.orders }}</span></td>
+          <td class="fw-bold text-success">{{ row.revenue | currency }}</td>
+          <td class="text-muted">{{ row.parts_cost | currency }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- İşçilik tahsilatı: anında ciroya giren + beklenen (parçasız) -->
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="card shadow-sm border-success h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon bg-success bg-opacity-10 text-success rounded p-3"><i class="fas fa-hand-holding-usd fa-lg"></i></div>
+        <div>
+          <div class="text-muted small">Tahsil Edilen İşçilik (Ciro)</div>
+          <div class="h4 fw-bold text-success mb-0">{{ collected_labor | currency }}</div>
+          <div class="text-muted" style="font-size:.78em">Alınan avans/parçalı ödemeler işçiliğe sayıldığı kadar dahildir.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm border-info h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon bg-info bg-opacity-10 text-info rounded p-3"><i class="fas fa-hourglass-half fa-lg"></i></div>
+        <div>
+          <div class="text-muted small">Beklenen Ödeme (işçilik, tahsil edilecek)</div>
+          <div class="h4 fw-bold text-info mb-0">{{ expected_labor | currency }}</div>
+          <div class="text-muted" style="font-size:.78em">Bekleyen + faturalanıp ödenmemiş işlerin tahsil edilmemiş işçiliği.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toplam paneller: Ciro (parçasız) + Parça Maliyeti -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm border-success h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon bg-success bg-opacity-10 text-success rounded p-3"><i class="fas fa-lira-sign fa-lg"></i></div>
+        <div>
+          <div class="text-muted small">Toplam Ciro (işçilik, parça hariç)</div>
+          <div class="h4 fw-bold text-success mb-0">{{ total_revenue | currency }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm border-warning h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon bg-warning bg-opacity-10 text-warning rounded p-3"><i class="fas fa-box fa-lg"></i></div>
+        <div>
+          <div class="text-muted small">Toplam Parça Maliyeti (stok alış + işlem parçası)</div>
+          <div class="h4 fw-bold text-warning mb-0">{{ total_parts_cost | currency }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-car me-2 text-danger"></i>En Çok Servis Gelen Modeller</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>#</th><th>Model</th><th>Servis Sayısı</th></tr></thead>
+          <tbody>
+            {% for i in range(top_models | length) %}
+            {% set row = top_models[i] %}
+            <tr>
+              <td class="text-muted small">{{ i + 1 }}</td>
+              <td class="fw-semibold">{{ row.brand }} {{ row.model }}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress flex-grow-1" style="height:6px">
+                    {% if top_models | length > 0 and top_models[0].cnt > 0 %}
+                    <div class="progress-bar bg-danger" style="width:{{ (row.cnt / top_models[0].cnt * 100) | int }}%"></div>
+                    {% endif %}
+                  </div>
+                  <span class="badge bg-danger">{{ row.cnt }}</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-wrench me-2 text-success"></i>En Çok Yapılan İşlemler</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>#</th><th>İşlem</th><th>Adet</th><th>Ciro</th></tr></thead>
+          <tbody>
+            {% for i in range(top_operations | length) %}
+            {% set row = top_operations[i] %}
+            <tr>
+              <td class="text-muted small">{{ i + 1 }}</td>
+              <td class="small fw-semibold">{{ row.description[:40] }}{% if row.description|length > 40 %}…{% endif %}</td>
+              <td><span class="badge bg-primary">{{ row.cnt }}</span></td>
+              <td class="text-success fw-semibold small">{{ (row.revenue or 0) | currency }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-boxes-stacked me-2 text-warning"></i>En Çok Kullanılan Parçalar</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>#</th><th>Parça</th><th>Kullanım</th><th>Ciro</th></tr></thead>
+          <tbody>
+            {% for i in range(top_parts | length) %}
+            {% set row = top_parts[i] %}
+            <tr>
+              <td class="text-muted small">{{ i + 1 }}</td>
+              <td class="small fw-semibold">{{ row.name[:35] }}{% if row.name|length > 35 %}…{% endif %}</td>
+              <td><span class="badge bg-warning text-dark">{{ row.qty or 0 }} adet</span></td>
+              <td class="text-success fw-semibold small">{{ (row.revenue or 0) | currency }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-user-cog me-2 text-info"></i>Personel Performansı</h6></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>Usta</th><th>İş Emri</th><th>İşçilik Cirosu</th></tr></thead>
+          <tbody>
+            {% for row in tech_perf %}
+            <tr>
+              <td class="fw-semibold">{{ row.name }}</td>
+              <td><span class="badge bg-info">{{ row.cnt }}</span></td>
+              <td class="text-success fw-semibold small">{{ (row.revenue or 0) | currency }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-3 small">Veri yok</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white">
+    <h6 class="fw-bold mb-0"><i class="fas fa-shield-alt me-2 text-secondary"></i>Sistem Aktivite Kaydı (Son 50)</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Tarih</th><th>Kullanıcı</th><th>İşlem</th><th>Tablo</th><th>Detay</th></tr>
+      </thead>
+      <tbody>
+        {% for log in audit_logs %}
+        <tr>
+          <td class="small text-muted text-nowrap">{{ log.created_at | tr_datetime }}</td>
+          <td class="small fw-semibold">{{ log.user.name if log.user else '–' }}</td>
+          <td><span class="badge bg-secondary small">{{ log.action }}</span></td>
+          <td class="small text-muted">{{ log.table_name }}</td>
+          <td class="small text-muted">{{ (log.details or '')[:60] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

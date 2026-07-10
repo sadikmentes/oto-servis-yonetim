@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.invoice_no }} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('finance.index') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <div>
+      <h4 class="page-title mb-0">Fatura: <code>{{ invoice.invoice_no }}</code>
+        <span class="badge bg-{{ invoice.status_color }} ms-2">{{ invoice.status_display }}</span>
+      </h4>
+      <p class="text-muted mb-0 small">{{ invoice.created_at | tr_datetime }}</p>
+    </div>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+    <i class="fas fa-print me-1"></i> Yazdır / PDF
+  </button>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body p-4">
+        <!-- Fatura Başlığı -->
+        <div class="row mb-4">
+          <div class="col-6">
+            <h5 class="fw-bold text-primary mb-1">Menteş Otomotiv</h5>
+            <p class="text-muted small mb-0">Servis & Bakım Merkezi</p>
+            <p class="text-muted small mb-0">📞 +90 545 718 13 33</p>
+            <p class="text-muted small mb-0">📍 Kurdali Mah. Hüseyin Okan Merzeci Bulv. No 261/A</p>
+          </div>
+          <div class="col-6 text-end">
+            <h5 class="fw-bold">FATURA</h5>
+            <div class="text-muted small">No: <strong>{{ invoice.invoice_no }}</strong></div>
+            <div class="text-muted small">Tarih: <strong>{{ invoice.created_at | tr_date }}</strong></div>
+          </div>
+        </div>
+
+        <!-- Müşteri & Araç -->
+        <div class="row mb-4">
+          <div class="col-6">
+            <div class="bg-light rounded p-3">
+              <div class="small text-muted mb-1 fw-semibold">MÜŞTERİ</div>
+              <div class="fw-bold">{{ invoice.customer.name }}</div>
+              <div class="small">{{ invoice.customer.phone }}</div>
+              {% if invoice.customer.email %}<div class="small text-muted">{{ invoice.customer.email }}</div>{% endif %}
+              {% if invoice.customer.address %}<div class="small text-muted">{{ invoice.customer.address }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="bg-light rounded p-3">
+              <div class="small text-muted mb-1 fw-semibold">ARAÇ & İŞ EMRİ</div>
+              <div class="fw-bold"><span class="plate-badge-sm me-1">{{ invoice.work_order.vehicle.plate }}</span></div>
+              <div class="small mt-1">{{ invoice.work_order.vehicle.brand }} {{ invoice.work_order.vehicle.model }}</div>
+              <div class="small text-muted">İş Emri: <code>{{ invoice.work_order.order_no }}</code></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- İşlemler -->
+        {% if invoice.work_order.operations %}
+        <div class="mb-3">
+          <h6 class="fw-bold border-bottom pb-1">İşçilik & Parça</h6>
+          <div class="table-responsive">
+          <table class="table table-sm">
+            <thead class="table-light">
+              <tr>
+                <th>Açıklama</th>
+                <th class="text-end">İşçilik</th>
+                <th class="text-end">Parça</th>
+                <th class="text-end">Toplam</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for op in invoice.work_order.operations %}
+              <tr>
+                <td>{{ op.description }}</td>
+                <td class="text-end">{{ (op.labor_cost or 0) | currency }}</td>
+                <td class="text-end">{{ (op.parts_cost or 0) | currency }}</td>
+                <td class="text-end fw-semibold">{{ ((op.labor_cost or 0) + (op.parts_cost or 0)) | currency }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="table-secondary">
+                <td class="fw-semibold">Toplam</td>
+                <td class="text-end fw-semibold">{{ invoice.labor_total | currency }}</td>
+                <td class="text-end fw-semibold">{{ invoice.work_order.operation_parts_total | currency }}</td>
+                <td class="text-end fw-semibold">{{ (invoice.labor_total + invoice.work_order.operation_parts_total) | currency }}</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Parçalar -->
+        {% if invoice.work_order.parts_used %}
+        <div class="mb-3">
+          <h6 class="fw-bold border-bottom pb-1">Yedek Parça</h6>
+          <div class="table-responsive">
+          <table class="table table-sm">
+            <thead class="table-light">
+              <tr><th>Parça</th><th class="text-center">Adet</th><th class="text-end">Birim Fiyat</th><th class="text-end">Toplam</th></tr>
+            </thead>
+            <tbody>
+              {% for wp in invoice.work_order.parts_used %}
+              <tr>
+                <td>{{ wp.part.name }}{% if wp.part.brand %} <span class="text-muted small">({{ wp.part.brand }})</span>{% endif %}</td>
+                <td class="text-center">{{ wp.quantity }} {{ wp.part.unit or 'adet' }}</td>
+                <td class="text-end">{{ wp.unit_price | currency }}</td>
+                <td class="text-end fw-semibold">{{ (wp.quantity * wp.unit_price) | currency }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="table-secondary">
+                <td colspan="3" class="fw-semibold">Parça Toplamı</td>
+                <td class="text-end fw-semibold">{{ invoice.parts_total | currency }}</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Fatura Toplamı -->
+        <div class="row justify-content-end">
+          <div class="col-md-5">
+            <table class="table table-sm">
+              <tr>
+                <td class="text-muted">Ara Toplam</td>
+                <td class="text-end">{{ (invoice.labor_total + invoice.parts_total) | currency }}</td>
+              </tr>
+              <tr>
+                <td class="text-muted">KDV (%{{ invoice.tax_rate | int }})</td>
+                <td class="text-end">{{ ((invoice.labor_total + invoice.parts_total) * invoice.tax_rate / 100) | currency }}</td>
+              </tr>
+              {% if invoice.discount > 0 %}
+              <tr>
+                <td class="text-danger">İndirim</td>
+                <td class="text-end text-danger">-{{ invoice.discount | currency }}</td>
+              </tr>
+              {% endif %}
+              <tr class="table-primary">
+                <td class="fw-bold fs-5">GENEL TOPLAM</td>
+                <td class="text-end fw-bold fs-5">{{ invoice.total_amount | currency }}</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        {% if invoice.notes %}
+        <div class="alert alert-light border mt-2 small">
+          <strong>Not:</strong> {{ invoice.notes }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Ödeme Paneli -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-money-bill-wave me-2 text-success"></i>Ödeme Durumu</h6></div>
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted small">Fatura Tutarı</span>
+            <span class="fw-bold">{{ invoice.total_amount | currency }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted small">Ödenen</span>
+            <span class="text-success fw-bold">{{ invoice.paid_amount | currency }}</span>
+          </div>
+          {% if invoice.remaining > 0 %}
+          <div class="d-flex justify-content-between">
+            <span class="text-muted small">Kalan Borç</span>
+            <span class="text-danger fw-bold fs-5">{{ invoice.remaining | currency }}</span>
+          </div>
+          {% endif %}
+          <div class="progress mt-2" style="height:10px">
+            {% set pct = (invoice.paid_amount / invoice.total_amount * 100) if invoice.total_amount > 0 else 0 %}
+            {% set pct = pct if pct <= 100 else 100 %}
+            <div class="progress-bar bg-success" style="width:{{ pct | int }}%"></div>
+          </div>
+          <div class="text-center small text-muted mt-1">%{{ pct | int }} ödendi</div>
+        </div>
+
+        {% if invoice.status != 'paid' %}
+        <form method="post" action="{{ url_for('finance.add_payment', id=invoice.id) }}" class="border-top pt-3">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Ödeme Tutarı</label>
+            <div class="input-group">
+              <input type="number" name="amount" class="form-control" step="0.01" min="0.01"
+                     value="{{ '%.2f' | format(invoice.remaining) }}" required>
+              <span class="input-group-text">TL</span>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Tahsilat Türü</label>
+            <select name="category" class="form-select form-select-sm">
+              <option value="labor">🔧 İşçilik (ciroya eklenir)</option>
+              <option value="parts">📦 Parça</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Ödeme Yöntemi</label>
+            <select name="method" class="form-select form-select-sm">
+              <option value="cash">💵 Nakit</option>
+              <option value="card">💳 Kredi / Banka Kartı</option>
+              <option value="transfer">🏦 Havale / EFT</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <input type="text" name="notes" class="form-control form-control-sm" placeholder="Not (opsiyonel)">
+          </div>
+          <button type="submit" class="btn btn-success w-100 fw-semibold">
+            <i class="fas fa-check me-1"></i> Ödeme Al
+          </button>
+        </form>
+        {% else %}
+        <div class="text-center text-success py-3">
+          <i class="fas fa-check-circle fa-3x mb-2 d-block"></i>
+          <strong>Tam Ödeme Alındı</strong>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if invoice.payments %}
+    <div class="card shadow-sm">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0 small">Ödeme Geçmişi</h6></div>
+      <div class="card-body p-0">
+        {% for pay in invoice.payments %}
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+          <div>
+            <div class="fw-semibold small text-success">{{ pay.amount | currency }}
+              <span class="badge bg-{% if (pay.category or 'labor') == 'parts' %}warning text-dark{% else %}info{% endif %} ms-1">{{ pay.category_display }}</span>
+            </div>
+            <div class="text-muted" style="font-size:0.72rem">
+              {{ {'cash':'💵 Nakit','card':'💳 Kart','transfer':'🏦 Havale'}.get(pay.method, pay.method) }}
+              · {{ pay.created_at | tr_date }}
+            </div>
+          </div>
+          <i class="fas fa-check-circle text-success"></i>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

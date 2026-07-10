@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}{{ vehicle.plate }} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('vehicles.list') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <div>
+      <h4 class="page-title mb-0">
+        <span class="plate-badge me-2">{{ vehicle.plate }}</span>
+        {{ vehicle.brand }} {{ vehicle.model }}
+        {% if vehicle.package %}<span class="text-muted fs-6">{{ vehicle.package }}</span>{% endif %}
+      </h4>
+      <p class="text-muted mb-0 small">
+        {{ vehicle.year or '' }}
+        {% if vehicle.color %} · {{ vehicle.color }}{% endif %}
+        {% if vehicle.fuel_type %} · {{ vehicle.fuel_type }}{% endif %}
+        {% if vehicle.turbo %} · <span class="badge bg-danger">TURBO</span>{% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if current_user.role in ('admin','receptionist') %}
+    <a href="{{ url_for('work_orders.new') }}?vehicle_id={{ vehicle.id }}" class="btn btn-success btn-sm">
+      <i class="fas fa-plus me-1"></i> İş Emri Aç
+    </a>
+    <a href="{{ url_for('vehicles.edit', id=vehicle.id) }}" class="btn btn-primary btn-sm">
+      <i class="fas fa-pen me-1"></i> Düzenle
+    </a>
+    {% endif %}
+    <button class="btn btn-dark btn-sm" data-bs-toggle="modal" data-bs-target="#qrModal">
+      <i class="fas fa-qrcode me-1"></i> QR Kod
+    </button>
+    {% if current_user.role == 'admin' %}
+    <form method="post" action="{{ url_for('vehicles.delete', id=vehicle.id) }}"
+          onsubmit="return confirm('{{ vehicle.plate }} plakalı aracı silmek istediğinizden emin misiniz?\nBu işlem geri alınamaz.')">
+      <button type="submit" class="btn btn-danger btn-sm">
+        <i class="fas fa-trash me-1"></i> Aracı Sil
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal fade" id="qrModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:16px;overflow:hidden;">
+      <div class="modal-header text-white border-0" style="background:linear-gradient(135deg,#1e3a5f,#2563eb);">
+        <h5 class="modal-title fw-bold"><i class="fas fa-qrcode me-2"></i>QR Kod — {{ vehicle.plate }}</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <img src="{{ url_for('vehicles.qr_image', id=vehicle.id) }}"
+             alt="QR Kod" style="width:200px;height:200px;border-radius:12px;border:3px solid #e2e8f0;">
+        <div class="mt-3 fw-semibold text-dark">{{ vehicle.brand }} {{ vehicle.model }} — {{ vehicle.plate }}</div>
+        <div class="small text-muted mt-1">Kodu okutunca servis geçmişi açılır</div>
+        <div class="small text-muted mt-1" style="font-size:0.68rem;word-break:break-all;">
+          mentesotomotiv.com/arac/{{ vehicle.qr_token }}
+        </div>
+      </div>
+      <div class="modal-footer border-0 justify-content-center gap-2 pt-0">
+        <a href="{{ url_for('vehicles.qr_image', id=vehicle.id) }}" download="qr_{{ vehicle.plate }}.png"
+           class="btn btn-outline-secondary">
+          <i class="fas fa-download me-1"></i> PNG İndir
+        </a>
+        <a href="{{ url_for('vehicles.qr_label', id=vehicle.id) }}" target="_blank" class="btn btn-dark">
+          <i class="fas fa-print me-1"></i> Etiket Yazdır
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Sol Kolon -->
+  <div class="col-lg-4">
+
+    <!-- Araç Bilgileri -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-car me-2 text-primary"></i>Araç Bilgileri</h6></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr><td class="text-muted ps-3">Plaka</td><td class="fw-bold"><span class="plate-badge-sm">{{ vehicle.plate }}</span></td></tr>
+            <tr><td class="text-muted ps-3">Marka</td><td>{{ vehicle.brand }}</td></tr>
+            <tr><td class="text-muted ps-3">Model</td><td>{{ vehicle.model }}</td></tr>
+            <tr><td class="text-muted ps-3">Paket</td><td>{{ vehicle.package or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Yıl</td><td>{{ vehicle.year or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Renk</td><td>{{ vehicle.color or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Motor (cc)</td><td>{{ vehicle.engine_cc or '–' }}{% if vehicle.turbo %} <span class="badge bg-danger ms-1">Turbo</span>{% endif %}</td></tr>
+            <tr><td class="text-muted ps-3">Yakıt</td><td>{{ vehicle.fuel_type or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Vites</td><td>{{ vehicle.transmission or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Kilometre</td><td class="fw-semibold">{{ '{:,}'.format(vehicle.mileage).replace(',','.') ~ ' km' if vehicle.mileage else '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Şasi No</td><td class="small font-monospace">{{ vehicle.chassis_no or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Motor No</td><td class="small font-monospace">{{ vehicle.engine_no or '–' }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Teknik / Bakım Bilgileri -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-oil-can me-2 text-warning"></i>Teknik & Bakım</h6></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr><td class="text-muted ps-3">Yağ Tipi</td><td class="fw-semibold">{{ vehicle.oil_type or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Yağ Markası</td><td>{{ vehicle.oil_brand or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Sonraki Yağ (km)</td>
+              <td class="fw-semibold {% if vehicle.next_oil_change_km and vehicle.mileage and vehicle.next_oil_change_km <= vehicle.mileage %}text-danger{% else %}text-success{% endif %}">
+                {{ '{:,}'.format(vehicle.next_oil_change_km).replace(',','.') ~ ' km' if vehicle.next_oil_change_km else '–' }}
+              </td>
+            </tr>
+            <tr><td class="text-muted ps-3">Lastik Ebatı</td><td>{{ vehicle.tire_size or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Akü Bilgisi</td><td class="small">{{ vehicle.battery_info or '–' }}</td></tr>
+            <tr><td class="text-muted ps-3">Son Servis</td><td>{{ vehicle.last_service_date | tr_date }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Belgeler -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-file-alt me-2 text-info"></i>Belgeler</h6></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr>
+              <td class="text-muted ps-3">Muayene</td>
+              <td>
+                {% if vehicle.inspection_date %}
+                  <span class="{% if vehicle.inspection_expired %}text-danger fw-bold{% elif vehicle.inspection_soon %}text-warning fw-bold{% else %}text-success{% endif %}">
+                    {{ vehicle.inspection_date | tr_date }}
+                    {% if vehicle.inspection_expired %}<i class="fas fa-exclamation-triangle ms-1"></i>{% endif %}
+                    {% if vehicle.inspection_soon and not vehicle.inspection_expired %}<i class="fas fa-clock ms-1"></i>{% endif %}
+                  </span>
+                {% else %}–{% endif %}
+              </td>
+            </tr>
+            <tr><td class="text-muted ps-3">Ruhsat Sahibi</td><td>{{ vehicle.owner_name or '–' }}</td></tr>
+            {% if vehicle.insurance_info %}
+            <tr><td class="text-muted ps-3">Sigorta</td><td class="small">{{ vehicle.insurance_info }}</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Araç Sahibi -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-user me-2 text-success"></i>Araç Sahibi</h6></div>
+      <div class="card-body">
+        <a href="{{ url_for('customers.detail', id=vehicle.customer.id) }}" class="fw-bold text-decoration-none d-block mb-1">
+          {{ vehicle.customer.name }}
+        </a>
+        <a href="tel:{{ vehicle.customer.phone }}" class="small text-decoration-none d-block mb-1">
+          <i class="fas fa-phone me-1 text-muted"></i>{{ vehicle.customer.phone }}
+        </a>
+        <a href="https://wa.me/90{{ vehicle.customer.phone | replace('0','',1) | replace(' ','') | replace('-','') }}" target="_blank" class="btn btn-sm btn-success w-100 mt-1">
+          <i class="fab fa-whatsapp me-1"></i> WhatsApp
+        </a>
+      </div>
+    </div>
+
+    {% if vehicle.notes %}
+    <div class="card shadow-sm mb-3 border-warning">
+      <div class="card-header bg-warning bg-opacity-10"><h6 class="fw-bold mb-0 text-warning"><i class="fas fa-sticky-note me-2"></i>Araç Notları</h6></div>
+      <div class="card-body small">{{ vehicle.notes }}</div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- Sağ Kolon -->
+  <div class="col-lg-8">
+
+    <!-- Fotoğraf Galerisi -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="fas fa-images me-2 text-purple"></i>Fotoğraf Galerisi ({{ vehicle.photos | length }})</h6>
+      </div>
+      <!-- Fotoğraf Yükleme Formu -->
+      {% if current_user.role in ('admin','receptionist','technician') %}
+      <div class="card-body border-bottom bg-light py-2">
+        <form method="post" action="{{ url_for('vehicles.photo_upload', id=vehicle.id) }}" enctype="multipart/form-data" class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <input type="file" name="photo" class="form-control form-control-sm" accept="image/*" multiple required>
+          </div>
+          <div class="col-md-3">
+            <select name="photo_type" class="form-select form-select-sm">
+              <option value="general">Genel</option>
+              <option value="before">Öncesi</option>
+              <option value="after">Sonrası</option>
+              <option value="damage">Hasar / Arıza</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <input type="text" name="caption" class="form-control form-control-sm" placeholder="Açıklama (opsiyonel)">
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">
+              <i class="fas fa-upload me-1"></i> Yükle
+            </button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+      <!-- Galeri -->
+      <div class="card-body">
+        {% if vehicle.photos %}
+        <div class="row g-2">
+          {% for photo in vehicle.photos %}
+          <div class="col-6 col-md-4 col-lg-3">
+            <div class="photo-card position-relative">
+              <a href="/static/uploads/vehicles/{{ vehicle.id }}/{{ photo.filename }}" target="_blank">
+                <img src="/static/uploads/vehicles/{{ vehicle.id }}/{{ photo.filename }}"
+                     class="img-fluid rounded" style="width:100%;height:110px;object-fit:cover;"
+                     alt="{{ photo.caption or 'Araç fotoğrafı' }}">
+              </a>
+              <div class="photo-overlay">
+                <span class="badge bg-{% if photo.photo_type == 'before' %}warning{% elif photo.photo_type == 'after' %}success{% elif photo.photo_type == 'damage' %}danger{% else %}secondary{% endif %} badge-sm">
+                  {{ {'general':'Genel','before':'Önce','after':'Sonra','damage':'Hasar'}.get(photo.photo_type, photo.photo_type) }}
+                </span>
+              </div>
+              {% if photo.caption %}
+              <div class="small text-muted text-truncate mt-1" style="font-size:0.7rem">{{ photo.caption }}</div>
+              {% endif %}
+              {% if current_user.role in ('admin','receptionist') %}
+              <form method="post" action="{{ url_for('vehicles.photo_delete', id=vehicle.id, photo_id=photo.id) }}"
+                    onsubmit="return confirm('Fotoğrafı silmek istediğinizden emin misiniz?')"
+                    class="position-absolute top-0 end-0 m-1">
+                <button class="btn btn-danger btn-sm py-0 px-1" style="font-size:0.65rem">
+                  <i class="fas fa-times"></i>
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-3 small">
+          <i class="fas fa-camera fa-2x mb-2 d-block opacity-25"></i>
+          Henüz fotoğraf yüklenmemiş. Yukarıdan fotoğraf ekleyebilirsiniz.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Servis Geçmişi -->
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="fas fa-history me-2 text-success"></i>Servis Geçmişi ({{ work_orders | length }})</h6>
+        {% if current_user.role in ('admin','receptionist') %}
+        <a href="{{ url_for('work_orders.new') }}?vehicle_id={{ vehicle.id }}" class="btn btn-sm btn-success">
+          <i class="fas fa-plus me-1"></i> Yeni İş Emri
+        </a>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Emir No</th>
+              <th>Tarih</th>
+              <th>KM</th>
+              <th>Şikayet</th>
+              <th>Usta</th>
+              <th>Durum</th>
+              {% if current_user.role in ('admin','receptionist') %}<th>Tutar</th>{% endif %}
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wo in work_orders %}
+            <tr>
+              <td><a href="{{ url_for('work_orders.detail', id=wo.id) }}" class="text-decoration-none"><code class="small">{{ wo.order_no }}</code></a></td>
+              <td class="small text-muted">{{ wo.created_at | tr_date }}</td>
+              <td class="small">{{ '{:,}'.format(wo.mileage_in).replace(',','.') if wo.mileage_in else '–' }}</td>
+              <td class="small">{{ (wo.complaint or '–')[:40] }}{% if wo.complaint and wo.complaint|length > 40 %}…{% endif %}</td>
+              <td class="small">{{ wo.technician.name if wo.technician else '–' }}</td>
+              <td><span class="badge bg-{{ wo.status_color }}">{{ wo.status_display }}</span></td>
+              {% if current_user.role in ('admin','receptionist') %}
+              <td class="small fw-semibold">{{ wo.total_cost | currency }}</td>
+              {% endif %}
+              <td><a href="{{ url_for('work_orders.detail', id=wo.id) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="text-center text-muted py-4">
+              <i class="fas fa-clipboard-list fa-2x mb-2 d-block opacity-25"></i>Bu araç için servis kaydı yok
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Randevu Düzenle' if appointment else 'Yeni Randevu' }} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('appointments.list') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <div>
+      <h4 class="page-title mb-0">
+        <i class="fas fa-calendar-plus text-primary me-2"></i>
+        {{ 'Randevu Düzenle' if appointment else 'Yeni Randevu' }}
+      </h4>
+      <p class="text-muted mb-0 small">Müşteri, tarih ve saati seçip randevuyu oluşturun.</p>
+    </div>
+  </div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <form method="POST" id="apptForm">
+      <!-- 1. Müşteri & Araç -->
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white py-2">
+          <h6 class="fw-bold mb-0"><span class="step-circle">1</span> Müşteri & Araç</h6>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label class="form-label fw-semibold">Müşteri <span class="text-danger">*</span></label>
+              <select name="customer_id" id="custSel" class="form-select form-select-lg" required onchange="loadVehicles(this.value)">
+                <option value="">Müşteri seçin...</option>
+                {% for c in customers %}
+                <option value="{{ c.id }}" data-phone="{{ c.phone }}"
+                  {% if appointment and appointment.customer_id == c.id %}selected{% endif %}>
+                  {{ c.name }} — {{ c.phone }}
+                </option>
+                {% endfor %}
+              </select>
+              <div class="form-text">Listede yoksa önce <a href="{{ url_for('customers.new') }}" target="_blank">yeni müşteri ekleyin</a>.</div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Araç <span class="text-muted small">(opsiyonel)</span></label>
+              <select name="vehicle_id" id="vehSel" class="form-select form-select-lg">
+                <option value="">Müşteri seçilince yüklenir</option>
+                {% if appointment and appointment.vehicle %}
+                <option value="{{ appointment.vehicle.id }}" selected>{{ appointment.vehicle.plate }} – {{ appointment.vehicle.brand }} {{ appointment.vehicle.model }}</option>
+                {% endif %}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Tarih & Saat -->
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white py-2">
+          <h6 class="fw-bold mb-0"><span class="step-circle">2</span> Tarih & Saat</h6>
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-muted">HIZLI TARİH</label>
+            <div class="d-flex gap-2 flex-wrap" id="quickDates"></div>
+          </div>
+
+          <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Tarih <span class="text-danger">*</span></label>
+              <input type="date" id="dateInput" class="form-control form-control-lg" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Saat <span class="text-danger">*</span></label>
+              <input type="time" id="timeInput" class="form-control form-control-lg" required>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="form-label fw-semibold small text-muted">HIZLI SAAT</label>
+            <div class="d-flex gap-2 flex-wrap" id="quickTimes">
+              {% for t in ['08:30','09:00','09:30','10:00','10:30','11:00','11:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00'] %}
+              <button type="button" class="btn btn-sm btn-outline-secondary time-chip" data-time="{{ t }}">{{ t }}</button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <input type="hidden" name="appointment_datetime"
+                 value="{{ appointment.appointment_datetime.strftime('%Y-%m-%dT%H:%M') if appointment else '' }}"
+                 id="dtCombined">
+
+          <div class="row g-3 mt-1">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Tahmini Süre</label>
+              <select name="duration_minutes" class="form-select">
+                {% for d in [30, 60, 90, 120, 180, 240] %}
+                <option value="{{ d }}" {% if appointment and appointment.duration_minutes == d %}selected{% elif not appointment and d == 60 %}selected{% endif %}>
+                  {{ d }} dakika
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            {% if appointment %}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Durum</label>
+              <select name="status" class="form-select">
+                <option value="scheduled" {% if appointment.status == 'scheduled' %}selected{% endif %}>📅 Planlandı</option>
+                <option value="confirmed" {% if appointment.status == 'confirmed' %}selected{% endif %}>✅ Onaylandı</option>
+                <option value="completed" {% if appointment.status == 'completed' %}selected{% endif %}>✔️ Tamamlandı</option>
+                <option value="cancelled" {% if appointment.status == 'cancelled' %}selected{% endif %}>❌ İptal</option>
+              </select>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Hizmet & Notlar -->
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white py-2">
+          <h6 class="fw-bold mb-0"><span class="step-circle">3</span> Hizmet Bilgileri</h6>
+        </div>
+        <div class="card-body">
+          <label class="form-label fw-semibold">Hizmet Türü</label>
+          <input type="text" name="service_type" id="svcInput" class="form-control mb-2"
+                 value="{{ appointment.service_type if appointment else '' }}"
+                 placeholder="Periyodik bakım, fren kontrolü, lastik değişimi...">
+          <div class="d-flex gap-2 flex-wrap mb-3">
+            {% for s in ['Periyodik Bakım','Yağ Değişimi','Fren Kontrolü','Lastik Değişimi','Akü Kontrolü','Klima Bakımı','Kaporta','Ekspertiz'] %}
+            <button type="button" class="btn btn-sm btn-outline-primary svc-chip" data-svc="{{ s }}">{{ s }}</button>
+            {% endfor %}
+          </div>
+
+          <label class="form-label fw-semibold">Notlar</label>
+          <textarea name="notes" class="form-control" rows="3"
+                    placeholder="Müşterinin belirttiği şikayetler, özel istekler...">{{ appointment.notes if appointment else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mb-4">
+        <button type="submit" class="btn btn-primary btn-lg px-4">
+          <i class="fas fa-check me-1"></i> {{ 'Güncelle' if appointment else 'Randevuyu Kaydet' }}
+        </button>
+        <a href="{{ url_for('appointments.list') }}" class="btn btn-outline-secondary btn-lg">İptal</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+.step-circle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #2563eb; color: white; font-size: 0.85rem; font-weight: 700;
+  margin-right: 8px;
+}
+.time-chip.active, .svc-chip.active, .date-chip.active {
+  background: #2563eb !important; color: white !important; border-color: #2563eb !important;
+}
+.date-chip {
+  min-width: 90px; text-align: center;
+}
+.date-chip .d-day { font-size: 1.1rem; font-weight: 700; line-height: 1; }
+.date-chip .d-label { font-size: 0.7rem; opacity: 0.7; }
+</style>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const existingDt = "{{ appointment.appointment_datetime.strftime('%Y-%m-%dT%H:%M') if appointment else '' }}";
+
+function loadVehicles(customerId, preselect) {
+  const sel = document.getElementById('vehSel');
+  sel.innerHTML = '<option value="">Yükleniyor...</option>';
+  if (!customerId) { sel.innerHTML = '<option value="">Müşteri seçilince yüklenir</option>'; return; }
+  fetch(`/api/musteri/${customerId}/araclar`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.length === 0) {
+        sel.innerHTML = '<option value="">Bu müşterinin kayıtlı aracı yok</option>';
+        return;
+      }
+      sel.innerHTML = '<option value="">Araç seçin (opsiyonel)</option>' +
+        data.map(v => `<option value="${v.id}" ${preselect==v.id?'selected':''}>${v.plate} – ${v.brand} ${v.model}</option>`).join('');
+    });
+}
+
+// Hızlı tarih butonları
+function buildQuickDates() {
+  const wrap = document.getElementById('quickDates');
+  const labels = ['Bugün','Yarın'];
+  const days = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+  const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const iso = d.toISOString().slice(0,10);
+    const label = i < 2 ? labels[i] : days[d.getDay()];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-outline-secondary date-chip';
+    btn.dataset.date = iso;
+    btn.innerHTML = `<div class="d-label">${label}</div><div class="d-day">${d.getDate()} ${months[d.getMonth()]}</div>`;
+    btn.onclick = () => {
+      document.getElementById('dateInput').value = iso;
+      document.querySelectorAll('.date-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateCombined();
+    };
+    wrap.appendChild(btn);
+  }
+}
+
+// Hızlı saat
+document.querySelectorAll('.time-chip').forEach(b => {
+  b.onclick = () => {
+    document.getElementById('timeInput').value = b.dataset.time;
+    document.querySelectorAll('.time-chip').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    updateCombined();
+  };
+});
+
+// Hizmet chip
+document.querySelectorAll('.svc-chip').forEach(b => {
+  b.onclick = () => {
+    document.getElementById('svcInput').value = b.dataset.svc;
+    document.querySelectorAll('.svc-chip').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+  };
+});
+
+function updateCombined() {
+  const d = document.getElementById('dateInput').value;
+  const t = document.getElementById('timeInput').value;
+  if (d && t) document.getElementById('dtCombined').value = `${d}T${t}`;
+}
+document.getElementById('dateInput').addEventListener('change', updateCombined);
+document.getElementById('timeInput').addEventListener('change', updateCombined);
+
+// Form submit validation
+document.getElementById('apptForm').addEventListener('submit', e => {
+  if (!document.getElementById('dtCombined').value) {
+    e.preventDefault();
+    alert('Lütfen tarih ve saati seçin.');
+  }
+});
+
+// Init
+buildQuickDates();
+if (existingDt) {
+  document.getElementById('dateInput').value = existingDt.slice(0,10);
+  document.getElementById('timeInput').value = existingDt.slice(11,16);
+} else {
+  // Varsayılan: bugün
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('dateInput').value = today;
+  const todayChip = document.querySelector(`.date-chip[data-date="${today}"]`);
+  if (todayChip) todayChip.classList.add('active');
+}
+const initCust = document.getElementById('custSel').value;
+if (initCust) loadVehicles(initCust, {{ appointment.vehicle_id if appointment and appointment.vehicle_id else 0 }});
+</script>
+{% endblock %}

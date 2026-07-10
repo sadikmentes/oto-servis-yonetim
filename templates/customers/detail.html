@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('customers.list') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <div>
+      <h4 class="page-title mb-0">{{ customer.name }}</h4>
+      <p class="text-muted mb-0 small">Kayıt: {{ customer.created_at | tr_date }}</p>
+    </div>
+  </div>
+  {% if current_user.role in ('admin','receptionist') %}
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('vehicles.new') }}?customer_id={{ customer.id }}" class="btn btn-outline-primary btn-sm">
+      <i class="fas fa-car me-1"></i> Araç Ekle
+    </a>
+    <a href="{{ url_for('customers.edit', id=customer.id) }}" class="btn btn-primary btn-sm">
+      <i class="fas fa-pen me-1"></i> Düzenle
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <!-- Sol Kolon -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body text-center py-4">
+        <div class="customer-avatar-lg mb-3">{{ customer.name[0].upper() }}</div>
+        <h5 class="fw-bold mb-1">{{ customer.name }}</h5>
+        <p class="text-muted mb-3 small">Müşteri #{{ customer.id }}</p>
+        <div class="row g-2 text-center">
+          <div class="col-4">
+            <div class="fw-bold text-primary">{{ customer.vehicles | length }}</div>
+            <div class="small text-muted">Araç</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold text-success">{{ work_orders | length }}</div>
+            <div class="small text-muted">Servis</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold text-danger">{{ customer.total_debt | currency if customer.total_debt > 0 else '0 TL' }}</div>
+            <div class="small text-muted">Borç</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0">İletişim Bilgileri</h6></div>
+      <div class="card-body">
+        <div class="info-row"><i class="fas fa-phone text-primary"></i>
+          <a href="tel:{{ customer.phone }}">{{ customer.phone }}</a>
+        </div>
+        <div class="info-row"><i class="fas fa-envelope text-primary"></i>
+          {{ customer.email or '–' }}
+        </div>
+        <div class="info-row"><i class="fas fa-map-marker-alt text-primary"></i>
+          {{ customer.address or '–' }}
+        </div>
+        {% if customer.tc_no %}
+        <div class="info-row"><i class="fas fa-id-card text-primary"></i>
+          {{ customer.tc_no }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if current_user.role == 'admin' %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0">Finansal Özet</h6></div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Toplam Harcama</span>
+          <span class="fw-bold text-success">{{ customer.total_spent | currency }}</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Borç</span>
+          <span class="fw-bold text-danger">{{ customer.total_debt | currency }}</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if customer.notes %}
+    <div class="card shadow-sm">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0">Notlar</h6></div>
+      <div class="card-body text-muted small">{{ customer.notes }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Sağ Kolon -->
+  <div class="col-lg-8">
+    <!-- Araçlar -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="fas fa-car me-2 text-primary"></i>Araçlar ({{ customer.vehicles | length }})</h6>
+        {% if current_user.role in ('admin','receptionist') %}
+        <a href="{{ url_for('vehicles.new') }}?customer_id={{ customer.id }}" class="btn btn-sm btn-outline-primary">
+          <i class="fas fa-plus me-1"></i> Araç Ekle
+        </a>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        {% for v in customer.vehicles %}
+        <div class="d-flex align-items-center px-3 py-2 border-bottom">
+          <div class="me-3 text-primary"><i class="fas fa-car-side fa-lg"></i></div>
+          <div class="flex-grow-1">
+            <a href="{{ url_for('vehicles.detail', id=v.id) }}" class="fw-semibold text-decoration-none text-dark">
+              {{ v.plate }}
+            </a>
+            <span class="text-muted ms-2 small">{{ v.brand }} {{ v.model }} {{ v.year or '' }}</span>
+          </div>
+          <span class="badge bg-light text-dark me-2">{{ v.fuel_type or '–' }}</span>
+          <a href="{{ url_for('vehicles.detail', id=v.id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-eye"></i>
+          </a>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-3 small">Kayıtlı araç yok</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Servis Geçmişi -->
+    <div class="card shadow-sm">
+      <div class="card-header bg-white">
+        <h6 class="fw-bold mb-0"><i class="fas fa-history me-2 text-success"></i>Servis Geçmişi ({{ work_orders | length }})</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Emir No</th>
+              <th>Araç</th>
+              <th>Tarih</th>
+              <th>Durum</th>
+              {% if current_user.role in ('admin','receptionist') %}<th>Tutar</th>{% endif %}
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wo in work_orders %}
+            <tr>
+              <td><code class="small">{{ wo.order_no }}</code></td>
+              <td class="small">{{ wo.vehicle.plate }} – {{ wo.vehicle.brand }} {{ wo.vehicle.model }}</td>
+              <td class="small text-muted">{{ wo.created_at | tr_date }}</td>
+              <td><span class="badge bg-{{ wo.status_color }}">{{ wo.status_display }}</span></td>
+              {% if current_user.role in ('admin','receptionist') %}
+              <td class="small fw-semibold">{{ wo.total_cost | currency }}</td>
+              {% endif %}
+              <td>
+                <a href="{{ url_for('work_orders.detail', id=wo.id) }}" class="btn btn-sm btn-outline-primary">
+                  <i class="fas fa-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-3">Servis kaydı yok</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Menteş Otomotiv – Yönetim Paneli{% endblock %}</title>
+  <meta name="description" content="Menteş Otomotiv Yönetim Paneli">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icon-16.png') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icon-32.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='icon-180.png') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Menteş Oto">
+  <!-- Bootstrap 5.3.2 — SRI doğrulamalı -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
+        crossorigin="anonymous">
+  <!-- FontAwesome 6.5.0 — SRI doğrulamalı -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        integrity="sha384-/o6I2CkkWC//PSjvWC/eYN7l3xM3tJm8ZzVkCOfp//W05QcE3mlGskpoHB6XqI+B"
+        crossorigin="anonymous">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_v('css/main.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <i class="fas fa-car-side me-2"></i>
+    <span>Menteş Oto</span>
+    <button class="sidebar-toggle-btn d-md-none" onclick="toggleSidebar()">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="sidebar-user-avatar">
+      {{ current_user.name[0].upper() if current_user else 'U' }}
+    </div>
+    <div>
+      <div class="sidebar-user-name">{{ current_user.name if current_user else '' }}</div>
+      <span class="badge bg-{{ current_user.role_badge if current_user else 'secondary' }} badge-sm">
+        {{ current_user.role_display if current_user else '' }}
+      </span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+      <i class="fas fa-home"></i> Ana Sayfa
+    </a>
+
+    <div class="sidebar-section">İŞLER</div>
+    {% if current_user and current_user.role in ('admin', 'receptionist', 'technician') %}
+    <a href="{{ url_for('work_orders.list') }}" class="sidebar-link {% if request.endpoint == 'work_orders.list' or (request.endpoint and 'work_order' in request.endpoint and request.endpoint != 'work_orders.completed') %}active{% endif %}">
+      <i class="fas fa-clipboard-list"></i> İş Emirleri
+    </a>
+    <a href="{{ url_for('work_orders.completed') }}" class="sidebar-link {% if request.endpoint == 'work_orders.completed' %}active{% endif %}">
+      <i class="fas fa-check-circle"></i> Biten İşler
+    </a>
+    {% endif %}
+    {% if current_user and current_user.role in ('admin', 'receptionist') %}
+    <a href="{{ url_for('customers.list') }}" class="sidebar-link {% if 'customer' in (request.endpoint or '') %}active{% endif %}">
+      <i class="fas fa-users"></i> Müşteriler
+    </a>
+    <a href="{{ url_for('vehicles.list') }}" class="sidebar-link {% if 'vehicle' in (request.endpoint or '') %}active{% endif %}">
+      <i class="fas fa-car"></i> Araçlar
+    </a>
+    <a href="{{ url_for('appointments.list') }}" class="sidebar-link {% if 'appointment' in (request.endpoint or '') %}active{% endif %}">
+      <i class="fas fa-calendar-alt"></i> Randevular
+    </a>
+    <a href="{{ url_for('reminders.list') }}" class="sidebar-link {% if 'reminder' in (request.endpoint or '') %}active{% endif %}">
+      <i class="fas fa-bell"></i> Hatırlatmalar
+    </a>
+    {% endif %}
+
+    {% if current_user and current_user.role in ('admin', 'receptionist') %}
+    <div class="sidebar-section">KAZANÇ & STOK</div>
+    <a href="{{ url_for('finance.index') }}" class="sidebar-link {% if 'finance.index' in (request.endpoint or '') or 'invoice' in (request.endpoint or '') %}active{% endif %}">
+      <i class="fas fa-lira-sign"></i> Ciro
+    </a>
+    <a href="{{ url_for('stock.list') }}" class="sidebar-link {% if 'stock.list' in (request.endpoint or '') %}active{% endif %}">
+      <i class="fas fa-boxes-stacked"></i> Stok
+    </a>
+    {% endif %}
+
+    {% if current_user and current_user.role == 'admin' %}
+    <div class="sidebar-section">YÖNETİM</div>
+    <a href="{{ url_for('reports.index') }}" class="sidebar-link {% if 'report' in (request.endpoint or '') %}active{% endif %}">
+      <i class="fas fa-chart-bar"></i> Raporlar
+    </a>
+    <a href="{{ url_for('admin.users') }}" class="sidebar-link {% if 'admin_user' in (request.endpoint or '') %}active{% endif %}">
+      <i class="fas fa-users-cog"></i> Çalışanlar
+    </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger">
+      <i class="fas fa-sign-out-alt"></i> Çıkış Yap
+    </a>
+  </div>
+</div>
+
+<!-- OVERLAY for mobile -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content" id="mainContent">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="topbar-toggle" onclick="toggleSidebar()">
+      <i class="fas fa-bars"></i>
+    </button>
+    <div class="topbar-search d-none d-md-block">
+      <form action="{{ url_for('work_orders.list') }}" method="get" class="d-flex">
+        <div class="input-group">
+          <span class="input-group-text bg-transparent border-0"><i class="fas fa-search text-muted"></i></span>
+          <input type="text" name="q" class="form-control border-0 bg-transparent" placeholder="Plaka, müşteri ara...">
+        </div>
+      </form>
+    </div>
+    <div class="topbar-actions">
+      {% if current_user and current_user.role in ('admin', 'receptionist', 'technician') %}
+      <a href="{{ url_for('work_orders.new') }}" class="btn btn-sm btn-primary me-2 d-none d-md-inline-flex align-items-center gap-1">
+        <i class="fas fa-plus"></i> İş Emri
+      </a>
+      {% endif %}
+
+      <!-- Web sitesine git (yeni sekme — çıkış yapmadan) -->
+      <a href="{{ url_for('auth.index') }}" target="_blank" rel="noopener"
+         class="btn btn-sm btn-outline-secondary me-2 d-none d-md-inline-flex align-items-center gap-1"
+         title="Web sitesini yeni sekmede aç">
+        <i class="fas fa-globe"></i> Siteyi Gör
+      </a>
+
+      <!-- Notifications -->
+      <div class="dropdown">
+        <button class="topbar-icon-btn position-relative" data-bs-toggle="dropdown">
+          <i class="fas fa-bell"></i>
+          {% if unread_count > 0 %}
+          <span class="notif-badge">{{ unread_count if unread_count < 10 else '9+' }}</span>
+          {% endif %}
+        </button>
+        <div class="dropdown-menu dropdown-menu-end notif-dropdown shadow">
+          <div class="notif-header d-flex justify-content-between align-items-center">
+            <span class="fw-bold">Bildirimler</span>
+            {% if unread_count > 0 %}
+            <button class="btn btn-link btn-sm p-0 text-muted" onclick="markAllRead()">Tümünü oku</button>
+            {% endif %}
+          </div>
+          {% if notifications %}
+            {% for n in notifications %}
+            <a href="{{ n.link or '#' }}" class="notif-item {% if not n.is_read %}unread{% endif %}" onclick="markRead({{ n.id }})">
+              <div class="notif-icon notif-{{ n.notification_type or 'info' }}">
+                <i class="fas {% if n.notification_type == 'stock.list' %}fa-box-open{% elif n.notification_type == 'appointment' %}fa-calendar{% else %}fa-wrench{% endif %}"></i>
+              </div>
+              <div class="notif-body">
+                <div class="notif-msg">{{ n.message }}</div>
+                <div class="notif-time text-muted">{{ n.created_at | tr_datetime }}</div>
+              </div>
+            </a>
+            {% endfor %}
+          {% else %}
+            <div class="notif-empty">Bildirim yok</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- User menu -->
+      <div class="dropdown">
+        <button class="topbar-user-btn" data-bs-toggle="dropdown">
+          <div class="topbar-avatar">{{ current_user.name[0].upper() if current_user else 'U' }}</div>
+          <span class="d-none d-md-inline">{{ current_user.name if current_user else '' }}</span>
+          <i class="fas fa-chevron-down ms-1 small"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+          <li><h6 class="dropdown-header">{{ current_user.role_display if current_user else '' }}</h6></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{{ url_for('auth.index') }}" target="_blank" rel="noopener"><i class="fas fa-globe me-2 text-primary"></i>Web Sitesi</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="fas fa-key me-2 text-warning"></i>Şifre Değiştir</a></li>
+          <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Çıkış</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLASH MESSAGES -->
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+          <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'danger' %}fa-exclamation-circle{% elif category == 'warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- PAGE CONTENT -->
+  <div class="page-content">
+    {% block content %}{% endblock %}
+  </div>
+
+</div>
+
+<!-- Bootstrap 5.3.2 JS Bundle — SRI doğrulamalı -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+        crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v={{ asset_v('js/main.js') }}"></script>
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+// ── CSRF token yardımcı ────────────────────────────────────────
+const _csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+function csrfFetch(url, options = {}) {
+  options.headers = options.headers || {};
+  options.headers['X-CSRFToken'] = _csrfToken;
+  return fetch(url, options);
+}
+
+// ── Tüm POST formlarına CSRF hidden input otomatik ekle ─────────
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('form').forEach(function (form) {
+    const method = (form.method || form.getAttribute('method') || '').toUpperCase();
+    if (method === 'POST' && !form.querySelector('input[name="csrf_token"]')) {
+      const inp = document.createElement('input');
+      inp.type  = 'hidden';
+      inp.name  = 'csrf_token';
+      inp.value = _csrfToken;
+      form.appendChild(inp);
+    }
+  });
+});
+
+function markRead(id) {
+  csrfFetch(`/api/bildirim/${id}/oku`, {method:'POST'});
+}
+function markAllRead() {
+  csrfFetch('/api/tum-bildirimleri-oku', {method:'POST'}).then(() => location.reload());
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

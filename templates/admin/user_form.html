@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Kullanıcı Düzenle' if user else 'Yeni Kullanıcı' }} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h4 class="page-title mb-0">{{ 'Kullanıcı Düzenle' if user else 'Yeni Kullanıcı' }}</h4>
+  </div>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <form method="POST">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Ad Soyad <span class="text-danger">*</span></label>
+              <input type="text" name="name" class="form-control" value="{{ user.name if user else '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Kullanıcı Adı <span class="text-danger">*</span></label>
+              <input type="text" name="username" class="form-control"
+                     value="{{ user.username if user else '' }}"
+                     {% if user %}readonly{% else %}required{% endif %}
+                     placeholder="kucuk_harf_ve_alt_cizgi">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Rol <span class="text-danger">*</span></label>
+              <select name="role" class="form-select" required>
+                <option value="admin" {% if user and user.role == 'admin' %}selected{% endif %}>Admin</option>
+                <option value="technician" {% if user and user.role == 'technician' %}selected{% endif %}>Usta</option>
+                <option value="receptionist" {% if user and user.role == 'receptionist' %}selected{% endif %}>Resepsiyon</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Şifre {% if not user %}<span class="text-danger">*</span>{% endif %}</label>
+              <input type="password" name="password" class="form-control"
+                     {% if not user %}required{% endif %}
+                     placeholder="{% if user %}Değiştirmek için doldurun{% else %}En az 6 karakter{% endif %}"
+                     minlength="6">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Telefon</label>
+              <input type="tel" name="phone" class="form-control" value="{{ user.phone if user else '' }}" placeholder="05XX XXX XX XX">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">E-posta</label>
+              <input type="email" name="email" class="form-control" value="{{ user.email if user else '' }}">
+            </div>
+            {% if user %}
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="is_active" id="isActive"
+                       {% if user.is_active %}checked{% endif %}>
+                <label class="form-check-label fw-semibold" for="isActive">Aktif Kullanıcı</label>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="alert alert-info mt-3 small">
+            <i class="fas fa-info-circle me-1"></i>
+            <strong>Rol Açıklamaları:</strong>
+            <ul class="mb-0 mt-1">
+              <li><strong>Admin:</strong> Tüm modüllere tam erişim, kullanıcı yönetimi, raporlar, finans</li>
+              <li><strong>Usta:</strong> Sadece atanan iş emirleri, işlem/parça ekleme (fiyat görmez)</li>
+              <li><strong>Resepsiyon:</strong> Müşteri/araç kayıt, iş emri açma, randevu, fatura</li>
+            </ul>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="fas fa-save me-1"></i> {{ 'Güncelle' if user else 'Kullanıcı Oluştur' }}
+            </button>
+            <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary">İptal</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

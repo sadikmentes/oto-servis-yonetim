@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menteş Otomotiv – Güvenilir Oto Servis | Mersin</title>
+  <meta name="description" content="Menteş Otomotiv — motor mekanik tamir, periyodik bakım, lastik, akü, fren ve genel oto servis hizmetleri. Toroslar/Mersin. Online randevu alın.">
+  <meta name="robots" content="index,follow">
+  <meta property="og:title" content="Menteş Otomotiv – Güvenilir Oto Servis">
+  <meta property="og:description" content="Motor mekanik tamir, periyodik bakım, lastik, akü, fren ve genel oto servis hizmetleri. Online randevu alın.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mentesotomotiv.com/">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icon-32.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='icon-180.png') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <meta name="theme-color" content="#0b1120">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
+        crossorigin="anonymous">
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        integrity="sha384-/o6I2CkkWC//PSjvWC/eYN7l3xM3tJm8ZzVkCOfp//W05QcE3mlGskpoHB6XqI+B"
+        crossorigin="anonymous">
+  <style>
+    :root {
+      --ink:      #0b1120;
+      --ink-2:    #121a2e;
+      --navy:     #0f2044;
+      --blue:     #2f6bff;
+      --blue-2:   #5b8cff;
+      --cyan:     #22d3ee;
+      --green:    #22c55e;
+      --amber:    #f59e0b;
+      --muted:    #6b7280;
+      --line:     #eceff5;
+      --card:     #ffffff;
+      --bg:       #f6f8fc;
+      --radius:   20px;
+      --shadow:   0 18px 40px -18px rgba(15,32,68,.28);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    h1,h2,h3,h4,h5 { font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif; letter-spacing: -.02em; }
+    a { text-decoration: none; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--blue); background: rgba(47,107,255,.08);
+      padding: .45rem .9rem; border-radius: 999px; border: 1px solid rgba(47,107,255,.16);
+    }
+    .btn-grad {
+      background: linear-gradient(135deg, var(--blue), #1e46c4);
+      color: #fff; font-weight: 700; border: none; border-radius: 14px;
+      padding: .8rem 1.6rem; transition: transform .18s ease, box-shadow .18s ease, filter .18s;
+      box-shadow: 0 12px 26px -10px rgba(47,107,255,.7);
+    }
+    .btn-grad:hover { color:#fff; transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-ghost {
+      border: 1.5px solid rgba(255,255,255,.28); color: #fff; font-weight: 600;
+      border-radius: 14px; padding: .78rem 1.5rem; transition: background .18s, border-color .18s;
+    }
+    .btn-ghost:hover { color:#fff; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.5); }
+
+    /* NAVBAR */
+    .nav-wrap {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      transition: background .3s, box-shadow .3s, padding .3s;
+      padding: 1rem 0; background: transparent;
+    }
+    .nav-wrap.scrolled {
+      background: rgba(11,17,32,.9); backdrop-filter: blur(14px); padding: .65rem 0;
+      box-shadow: 0 8px 30px -12px rgba(0,0,0,.6);
+    }
+    .brand { color:#fff; font-family:'Space Grotesk'; font-weight:700; font-size:1.25rem; display:flex; align-items:center; gap:.6rem; }
+    .brand .brand-mark {
+      width: 38px; height: 38px; border-radius: 11px; display:grid; place-items:center;
+      background: linear-gradient(135deg, var(--blue), var(--cyan)); color:#fff; font-size:1.05rem;
+      box-shadow: 0 8px 18px -6px rgba(47,107,255,.8);
+    }
+    .nav-link-m { color: rgba(255,255,255,.72); font-weight:600; font-size:.95rem; transition: color .18s; }
+    .nav-link-m:hover { color:#fff; }
+    /* Mobil burger menü */
+    .nav-burger {
+      background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+      color:#fff; width:42px; height:42px; border-radius:11px; font-size:1.15rem;
+      display:grid; place-items:center; cursor:pointer; transition: background .18s;
+    }
+    .nav-burger:hover { background: rgba(255,255,255,.18); }
+    .nav-wrap.menu-open { background: rgba(11,17,32,.96); backdrop-filter: blur(14px); }
+    .mobile-menu {
+      max-height:0; overflow:hidden; transition: max-height .32s ease;
+      background: rgba(11,17,32,.97); backdrop-filter: blur(14px);
+    }
+    .mobile-menu.open { max-height: 60vh; }
+    .mobile-menu .container { display:flex; flex-direction:column; padding-top:.4rem; padding-bottom:1rem; }
+    .mobile-link {
+      color: rgba(255,255,255,.82); font-weight:600; font-size:1.02rem;
+      padding:.85rem .25rem; border-bottom:1px solid rgba(255,255,255,.07);
+      text-decoration:none; display:flex; align-items:center; gap:.6rem;
+    }
+    .mobile-link:last-child { border-bottom:none; }
+    .mobile-link:hover, .mobile-link:active { color:#fff; }
+    .mobile-link i { width:20px; text-align:center; color: var(--cyan); }
+
+    /* HERO */
+    .hero {
+      position: relative; color:#fff; padding: 7rem 0 8rem;
+      background:
+        radial-gradient(1100px 500px at 82% -8%, rgba(34,211,238,.16), transparent 60%),
+        radial-gradient(900px 480px at 8% 12%, rgba(47,107,255,.28), transparent 55%),
+        linear-gradient(160deg, #0b1120 0%, #0f2044 60%, #0b1120 100%);
+      overflow: hidden;
+    }
+    .hero::after {
+      content:''; position:absolute; inset:0; pointer-events:none; opacity:.5;
+      background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+      background-size: 46px 46px; mask-image: radial-gradient(700px 400px at 50% 20%, #000, transparent 75%);
+    }
+    .hero-inner { position: relative; z-index: 2; }
+    .hero h1 { font-size: clamp(2.1rem, 5vw, 3.5rem); font-weight: 700; line-height: 1.06; }
+    .hero h1 .grad {
+      background: linear-gradient(120deg, #7fd0ff, #22d3ee 40%, #7cffb2);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p.lead { color: rgba(226,232,240,.82); max-width: 560px; font-size: 1.08rem; }
+    .hero-stats { display:flex; gap: 2.4rem; flex-wrap: wrap; margin-top: 2.6rem; }
+    .hero-stats .num { font-family:'Space Grotesk'; font-size: 1.9rem; font-weight: 700; color:#fff; }
+    .hero-stats .lab { color: rgba(226,232,240,.65); font-size: .85rem; }
+    .hero-visual {
+      position: relative; border-radius: 26px; overflow: hidden; min-height: 340px;
+      background:
+        radial-gradient(400px 200px at 70% 20%, rgba(34,211,238,.25), transparent 60%),
+        linear-gradient(150deg, #12203f, #0a1730);
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 40px 80px -30px rgba(0,0,0,.7);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .hero-visual i { font-size: 8rem; color: rgba(255,255,255,.08); }
+    .hero-slideshow { position: absolute; inset: 0; z-index: 0; }
+    .hero-slide {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      opacity: 0; transition: opacity 1.2s ease; }
+    .hero-slide.active { opacity: 1; }
+    .hero-visual-overlay {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(180deg, rgba(11,17,32,.15) 0%, rgba(11,17,32,.05) 40%, rgba(11,17,32,.55) 100%); }
+    .hero-visual .float-chip { z-index: 2; }
+    .hero-visual .float-chip {
+      position:absolute; background: rgba(255,255,255,.08); backdrop-filter: blur(8px);
+      border:1px solid rgba(255,255,255,.14); border-radius: 14px; padding:.7rem 1rem;
+      color:#fff; font-size:.85rem; font-weight:600; display:flex; align-items:center; gap:.5rem;
+      box-shadow: 0 12px 30px -14px rgba(0,0,0,.6);
+    }
+    .float-chip.c1 { top: 8%; left: 8%; }
+    .float-chip.c2 { bottom: 10%; right: 8%; }
+    .float-chip i { color: var(--cyan); font-size: 1rem; }
+
+    /* WAVE separator */
+    .wave { display:block; width:100%; height:auto; margin-top:-1px; }
+
+    /* SECTION */
+    section { position: relative; }
+    .sec-pad { padding: 5.5rem 0; }
+    .sec-head { max-width: 620px; margin: 0 auto 3.2rem; text-align:center; }
+    .sec-head h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 700; color: var(--ink); }
+    .sec-head p { color: var(--muted); font-size: 1.02rem; margin-top: .6rem; }
+
+    /* ABOUT */
+    .about-visual {
+      border-radius: 24px; min-height: 360px; position: relative; overflow: hidden;
+      background: linear-gradient(150deg, var(--blue), #1a2f6b);
+      display:flex; align-items:center; justify-content:center; color: rgba(255,255,255,.16);
+      box-shadow: var(--shadow);
+    }
+    .about-visual i { font-size: 7rem; }
+    .about-visual .ph-tag {
+      position:absolute; bottom:1rem; left:1rem; right:1rem; text-align:center;
+      background: rgba(11,17,32,.5); color:#fff; font-size:.8rem; padding:.5rem; border-radius: 12px;
+    }
+    .check-pill { display:flex; align-items:center; gap:.6rem; font-weight:600; color: var(--ink); }
+    .check-pill .ic { width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+      background: rgba(34,197,94,.12); color: var(--green); flex-shrink:0; }
+
+    /* SERVICES */
+    .svc {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.7rem; height: 100%; transition: transform .22s ease, box-shadow .22s ease, border-color .22s;
+      position: relative; overflow: hidden;
+    }
+    .svc::before {
+      content:''; position:absolute; inset:0; border-radius: var(--radius);
+      background: linear-gradient(150deg, rgba(47,107,255,.06), transparent 45%);
+      opacity:0; transition: opacity .22s;
+    }
+    .svc:hover { transform: translateY(-6px); box-shadow: var(--shadow); border-color: rgba(47,107,255,.3); }
+    .svc:hover::before { opacity:1; }
+    .svc .ic {
+      width: 56px; height: 56px; border-radius: 16px; display:grid; place-items:center;
+      color:#fff; font-size: 1.4rem; margin-bottom: 1.1rem; position: relative; z-index:1;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      box-shadow: 0 12px 24px -10px rgba(47,107,255,.7);
+    }
+    .svc.feat .ic { background: linear-gradient(135deg, #ff7a45, #f59e0b); box-shadow: 0 12px 24px -10px rgba(245,158,11,.7); }
+    .svc h5 { font-weight: 700; color: var(--ink); position: relative; z-index:1; margin-bottom:.4rem; }
+    .svc p { color: var(--muted); font-size: .93rem; margin: 0; position: relative; z-index:1; }
+    .svc .tag-new {
+      position:absolute; top:1.1rem; right:1.1rem; font-size:.66rem; font-weight:800; letter-spacing:.08em;
+      background: var(--amber); color:#3a2400; padding:.22rem .55rem; border-radius:999px; z-index:1;
+    }
+
+    /* GALLERY */
+    .gal {
+      aspect-ratio: 1/1; border-radius: 18px; overflow: hidden; position: relative;
+      background: linear-gradient(150deg, #16233f, #2f6bff); display:grid; place-items:center; color:#fff;
+      transition: transform .25s ease; cursor: pointer;
+    }
+    .gal:hover { transform: scale(1.02); }
+    .gal img { width:100%; height:100%; object-fit: cover; }
+    .gal i { font-size: 2rem; opacity:.5; }
+    .gal .cap { position:absolute; left:0; right:0; bottom:0; background: rgba(11,17,32,.55);
+      font-size:.72rem; padding:.4rem; text-align:center; }
+
+    /* GALLERY GRID (orta boy) */
+    .gallery-grid {
+      display: grid; gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    }
+    .ggrid-item {
+      position: relative; padding: 0; border: none; cursor: pointer; overflow: hidden;
+      border-radius: 16px; aspect-ratio: 4/3; background: #0b1120;
+      box-shadow: 0 8px 22px -12px rgba(15,32,68,.35); transition: transform .22s ease, box-shadow .22s ease;
+    }
+    .ggrid-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+    .ggrid-item:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .ggrid-item:hover img { transform: scale(1.07); }
+    .ggrid-zoom {
+      position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 10px;
+      background: rgba(11,17,32,.55); color: #fff; display: grid; place-items: center; font-size: .85rem;
+      backdrop-filter: blur(4px); opacity: 0; transform: scale(.8); transition: opacity .2s, transform .2s;
+    }
+    .ggrid-item:hover .ggrid-zoom { opacity: 1; transform: scale(1); }
+    @media (max-width: 575px){ .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+
+    /* LIGHTBOX */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 1000; display: none;
+      align-items: center; justify-content: center; padding: 3vh 2vw;
+      background: rgba(6,10,20,.92); backdrop-filter: blur(6px);
+    }
+    .lightbox.open { display: flex; animation: lbFade .2s ease; }
+    @keyframes lbFade { from { opacity: 0; } to { opacity: 1; } }
+    .lb-img {
+      max-width: 92vw; max-height: 88vh; border-radius: 12px; object-fit: contain;
+      box-shadow: 0 30px 80px -20px rgba(0,0,0,.8); animation: lbZoom .25s ease;
+    }
+    @keyframes lbZoom { from { transform: scale(.92); opacity:.4; } to { transform: scale(1); opacity:1; } }
+    .lb-close, .lb-arrow {
+      position: fixed; border: none; cursor: pointer; color: #fff; z-index: 1001;
+      background: rgba(255,255,255,.12); backdrop-filter: blur(6px);
+      display: grid; place-items: center; transition: background .18s, transform .18s;
+    }
+    .lb-close:hover, .lb-arrow:hover { background: var(--blue); }
+    .lb-close { top: 18px; right: 18px; width: 48px; height: 48px; border-radius: 12px; font-size: 1.3rem; }
+    .lb-arrow { top: 50%; transform: translateY(-50%); width: 52px; height: 52px; border-radius: 50%; font-size: 1.15rem; }
+    .lb-prev { left: 16px; } .lb-next { right: 16px; }
+    .lb-arrow:hover { transform: translateY(-50%) scale(1.06); }
+    .lb-counter {
+      position: fixed; bottom: 20px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.85);
+      font-size: .95rem; font-weight: 600; letter-spacing: .04em;
+    }
+    @media (max-width: 575px){ .lb-arrow{ width:42px;height:42px; } .lb-prev{left:8px;} .lb-next{right:8px;} }
+
+    /* SPLIT (konum + randevu) */
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .map-frame { width:100%; height:100%; min-height: 420px; border:0; display:block; }
+    .contact-row { display:flex; gap:.9rem; align-items:flex-start; padding: .95rem 0; border-bottom:1px solid var(--line); }
+    .contact-row:last-child { border-bottom:none; }
+    .contact-row .ic { width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;
+      background: rgba(47,107,255,.1); color: var(--blue); }
+    .contact-row strong { display:block; color: var(--ink); font-size:.95rem; }
+    .contact-row span, .contact-row a { color: var(--muted); font-size:.9rem; }
+
+    /* FORM */
+    .form-card { background: var(--card); border:1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 2.3rem; }
+    .form-label { font-weight: 600; font-size:.88rem; color: var(--ink); margin-bottom:.35rem; }
+    .step-badge { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,#1e3a5f,#2563eb); color:#fff; font-size:.85rem; font-weight:800; flex-shrink:0; }
+    .input-group-lg .input-group-text { border-radius:14px 0 0 14px; border-color:var(--line); }
+    .input-group-lg .form-control { border-radius:0 14px 14px 0; }
+    .form-control, .form-select {
+      border-radius: 13px; border:1.5px solid var(--line); padding:.72rem .95rem; font-size:.95rem;
+      transition: border-color .16s, box-shadow .16s;
+    }
+    .form-control:focus, .form-select:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(47,107,255,.12); }
+
+    /* FOOTER */
+    footer { background: var(--ink); color: rgba(255,255,255,.62); padding: 3.5rem 0 1.5rem; }
+    footer h6 { color:#fff; font-family:'Space Grotesk'; font-weight:700; }
+    footer a { color: rgba(255,255,255,.62); }
+    footer a:hover { color:#fff; }
+    .foot-copy { border-top:1px solid rgba(255,255,255,.1); margin-top:2rem; padding-top:1.3rem; font-size:.82rem; text-align:center; }
+
+    /* reveal on scroll */
+    .reveal { opacity:0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.in { opacity:1; transform:none; }
+
+    @media (max-width: 991px){ .hero{padding:5rem 0 6rem;} .hero-visual{margin-top:2.5rem;} }
+    @media (max-width: 575px){ .hero-stats{gap:1.4rem;} .sec-pad{padding:4rem 0;} }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="nav-wrap" id="navWrap">
+  <div class="container d-flex align-items-center justify-content-between">
+    <a class="brand" href="#top">
+      <span class="brand-mark"><i class="fas fa-car-side"></i></span> Menteş Otomotiv
+    </a>
+    <div class="d-none d-lg-flex align-items-center gap-4">
+      <a class="nav-link-m" href="#hizmetler">Hizmetler</a>
+      <a class="nav-link-m" href="#servis-sorgu">Servis Sorgula</a>
+      <a class="nav-link-m" href="#galeri">Galeri</a>
+      <a class="nav-link-m" href="#konum">Konum</a>
+      <a class="nav-link-m" href="#randevu">Randevu</a>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      {% if current_user %}
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-grad btn-sm">
+        <i class="fas fa-gauge-high me-1"></i><span class="d-none d-sm-inline"> Panele Git</span><span class="d-sm-none"> Panel</span>
+      </a>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-grad btn-sm">
+        <i class="fas fa-right-to-bracket me-1"></i><span class="d-none d-sm-inline"> Giriş Yap</span><span class="d-sm-none"> Giriş</span>
+      </a>
+      {% endif %}
+      <button class="nav-burger d-lg-none" id="navBurger" aria-label="Menüyü aç/kapat" aria-expanded="false" onclick="toggleMobileNav()">
+        <i class="fas fa-bars" id="navBurgerIcon"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobil açılır menü -->
+  <div class="mobile-menu d-lg-none" id="mobileMenu">
+    <div class="container">
+      <a class="mobile-link" href="#hizmetler" onclick="closeMobileNav()"><i class="fas fa-screwdriver-wrench"></i> Hizmetler</a>
+      <a class="mobile-link" href="#servis-sorgu" onclick="closeMobileNav()"><i class="fas fa-magnifying-glass"></i> Servis Sorgula</a>
+      <a class="mobile-link" href="#galeri" onclick="closeMobileNav()"><i class="fas fa-images"></i> Galeri</a>
+      <a class="mobile-link" href="#konum" onclick="closeMobileNav()"><i class="fas fa-location-dot"></i> Konum</a>
+      <a class="mobile-link" href="#randevu" onclick="closeMobileNav()"><i class="fas fa-calendar-check"></i> Randevu</a>
+    </div>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero" id="top">
+  <div class="container hero-inner">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="eyebrow" style="color:#7fd0ff;background:rgba(127,208,255,.1);border-color:rgba(127,208,255,.25);">
+          <i class="fas fa-shield-halved"></i> Mersin · Toroslar
+        </span>
+        <h1 class="mt-3">Aracınız için<br><span class="grad">güvenilir servis</span> deneyimi</h1>
+        <p class="lead mt-3">Motor mekanik tamirden periyodik bakıma, lastikten fren sistemine kadar
+          tüm oto servis ihtiyaçlarınız uzman kadromuzla tek çatı altında. Online randevu alın,
+          gerisini bize bırakın.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a href="#randevu" class="btn btn-grad"><i class="fas fa-calendar-check me-2"></i>Randevu Al</a>
+          <a href="tel:+905457181333" class="btn btn-ghost"><i class="fas fa-phone me-2"></i>+90 545 718 13 33</a>
+        </div>
+        <div class="hero-stats">
+          <div><div class="num">10+</div><div class="lab">Yıl Deneyim</div></div>
+          <div><div class="num">6/7</div><div class="lab">Gün Açık</div></div>
+          <div><div class="num">%100</div><div class="lab">Şeffaf Fiyat</div></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="hero-visual">
+          {% if gallery_images %}
+          <div class="hero-slideshow" id="heroSlideshow">
+            {% for img in gallery_images[:10] %}
+            <img src="{{ img }}" class="hero-slide{% if loop.first %} active{% endif %}"
+                 alt="Menteş Otomotiv çalışma görseli" {% if not loop.first %}loading="lazy"{% endif %}>
+            {% endfor %}
+          </div>
+          <div class="hero-visual-overlay"></div>
+          {% else %}
+          <i class="fas fa-car-side"></i>
+          {% endif %}
+          <div class="float-chip c1"><i class="fas fa-oil-can"></i> Periyodik Bakım</div>
+          <div class="float-chip c2"><i class="fas fa-gears"></i> Motor Mekanik Tamir</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M0,64 C240,110 480,20 720,40 C960,60 1200,110 1440,60 L1440,90 L0,90 Z" fill="#f6f8fc"></path>
+  </svg>
+</header>
+
+<!-- ABOUT -->
+<section class="sec-pad">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6 reveal">
+        <div class="about-visual">
+          <i class="fas fa-warehouse"></i>
+          <div class="ph-tag">Örnek Görsel — Atölyemiz</div>
+        </div>
+      </div>
+      <div class="col-lg-6 reveal">
+        <span class="eyebrow"><i class="fas fa-circle-info"></i> Hakkımızda</span>
+        <h2 class="mt-3" style="font-size:clamp(1.6rem,3vw,2.2rem);">Yılların deneyimi, dürüst hizmet</h2>
+        <p class="text-secondary mt-2">Menteş Otomotiv olarak müşteri memnuniyetini önceliğimiz kabul ediyor;
+          şeffaf fiyatlandırma ve uzman teknik kadromuzla aracınıza en doğru hizmeti sunuyoruz.
+          Yapılan her işlem dijital olarak kayıt altına alınır, servis geçmişinizi kolayca takip edebilirsiniz.</p>
+        <div class="row g-3 mt-2">
+          <div class="col-sm-6"><div class="check-pill"><span class="ic"><i class="fas fa-user-gear"></i></span> Uzman Teknisyenler</div></div>
+          <div class="col-sm-6"><div class="check-pill"><span class="ic"><i class="fas fa-tags"></i></span> Şeffaf Fiyatlandırma</div></div>
+          <div class="col-sm-6"><div class="check-pill"><span class="ic"><i class="fas fa-file-lines"></i></span> Dijital Servis Kaydı</div></div>
+          <div class="col-sm-6"><div class="check-pill"><span class="ic"><i class="fas fa-bolt"></i></span> Hızlı Randevu</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVİS GEÇMİŞİ SORGULA -->
+<section class="sec-pad" id="servis-sorgu">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="sec-head reveal">
+          <span class="eyebrow"><i class="fas fa-magnifying-glass"></i> Servis Geçmişi</span>
+          <h2 class="mt-3">Aracınızın servis geçmişini görün</h2>
+          <p>QR kodunuzu kaybettiyseniz sorun değil. Aşağıya <strong>aracınızın plakasını</strong>
+            ve <strong>serviste kayıtlı telefon numaranızı</strong> girin; aracınızın tüm
+            bakım ve onarım kayıtlarını anında görüntüleyin.</p>
+        </div>
+
+        {% with lookup_msgs = get_flashed_messages(category_filter=['lookup']) %}
+          {% if lookup_msgs %}
+            {% for m in lookup_msgs %}
+            <div class="alert alert-danger shadow-sm reveal">
+              <i class="fas fa-exclamation-circle me-2"></i>{{ m }}
+            </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="form-card reveal" style="padding:1.75rem 1.5rem;">
+          <form method="POST" action="{{ url_for('auth.service_lookup') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-4">
+              <div class="col-md-6">
+                <label class="form-label d-flex align-items-center gap-2 fw-semibold mb-2">
+                  <span class="step-badge">1</span> Araç Plakanız
+                </label>
+                <div class="input-group input-group-lg">
+                  <span class="input-group-text bg-white text-primary"><i class="fas fa-car"></i></span>
+                  <input type="text" name="plate" class="form-control" placeholder="34 ABC 123"
+                         required autocomplete="off" style="text-transform:uppercase;">
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label d-flex align-items-center gap-2 fw-semibold mb-2">
+                  <span class="step-badge">2</span> Kayıtlı Telefonunuz
+                </label>
+                <div class="input-group input-group-lg">
+                  <span class="input-group-text bg-white text-primary"><i class="fas fa-phone"></i></span>
+                  <input type="tel" name="phone" class="form-control" placeholder="05XX XXX XX XX"
+                         required autocomplete="off">
+                </div>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-grad w-100 py-3" style="font-size:1.05rem;">
+                  <i class="fas fa-magnifying-glass me-2"></i>Servis Geçmişini Göster
+                </button>
+              </div>
+              <div class="col-12">
+                <div class="d-flex align-items-start gap-2 text-muted small">
+                  <i class="fas fa-shield-halved text-success mt-1"></i>
+                  <span>Güvenliğiniz için kayıtlar yalnızca <strong>serviste verdiğiniz telefon
+                    numarası</strong> plakayla eşleştiğinde gösterilir.</span>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="sec-pad" id="hizmetler" style="background:#fff;">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><i class="fas fa-screwdriver-wrench"></i> Hizmetler</span>
+      <h2 class="mt-3">Aracınız için her şey tek yerde</h2>
+      <p>İhtiyaç duyduğunuz tüm bakım ve onarım işlemleri deneyimli ekibimizle.</p>
+    </div>
+    <div class="row g-4">
+      {% set services = [
+        ('fa-gears', 'Motor Mekanik Tamir', 'Motor revizyonu, triger, conta ve mekanik arızalarda uzman onarım.', false),
+        ('fa-oil-can', 'Periyodik Bakım', 'Yağ, filtre ve genel bakım işlemleri zamanında, eksiksiz yapılır.', false),
+        ('fa-gauge-high', 'Lastik & Balans', 'Lastik değişimi, balans ve rot ayarı ile güvenli sürüş.', false),
+        ('fa-car-battery', 'Akü Servisi', 'Akü kontrolü, şarj ve değişim işlemleri hızlıca tamamlanır.', false),
+        ('fa-car-burst', 'Fren Sistemi', 'Fren balata ve disk kontrolü ile güvenliğiniz önceliğimiz.', false),
+        ('fa-wind', 'Klima Bakımı', 'Klima gazı dolumu ve sistem kontrolü ile serin bir sürüş.', false),
+        ('fa-bolt', 'Elektrik & Arıza', 'Elektrik ve elektronik arıza tespiti ve onarım hizmetleri.', false),
+        ('fa-diagnoses', 'Dijital Arıza Tespiti', 'Cihazla motor arıza kodu okuma ve profesyonel teşhis.', false),
+      ] %}
+      {% for icon, title, desc, feat in services %}
+      <div class="col-md-6 col-lg-3 reveal">
+        <div class="svc {% if feat %}feat{% endif %}">
+          {% if feat %}<span class="tag-new">YENİ</span>{% endif %}
+          <div class="ic"><i class="fas {{ icon }}"></i></div>
+          <h5>{{ title }}</h5>
+          <p>{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section class="sec-pad" id="galeri">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><i class="fas fa-images"></i> Galeri</span>
+      <h2 class="mt-3">Atölyemizden kareler</h2>
+      <p>Tamamladığımız işlerden ve çalışma alanımızdan görüntüler.</p>
+    </div>
+
+    {% if gallery_images %}
+    <!-- Orta boy ızgara — tıklayınca büyür -->
+    <div class="gallery-grid reveal">
+      {% for img in gallery_images %}
+      <button type="button" class="ggrid-item" data-index="{{ loop.index0 }}" aria-label="Görseli büyüt">
+        <img src="{{ img }}" alt="Menteş Otomotiv galeri görseli {{ loop.index }}" loading="lazy">
+        <span class="ggrid-zoom"><i class="fas fa-expand"></i></span>
+      </button>
+      {% endfor %}
+    </div>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox" aria-hidden="true">
+      <button class="lb-close" id="lbClose" aria-label="Kapat"><i class="fas fa-xmark"></i></button>
+      <button class="lb-arrow lb-prev" id="lbPrev" aria-label="Önceki"><i class="fas fa-chevron-left"></i></button>
+      <img class="lb-img" id="lbImg" src="" alt="Galeri görseli">
+      <button class="lb-arrow lb-next" id="lbNext" aria-label="Sonraki"><i class="fas fa-chevron-right"></i></button>
+      <div class="lb-counter" id="lbCounter"></div>
+    </div>
+
+    <script id="galleryData" type="application/json">
+      {{ gallery_images | tojson }}
+    </script>
+    {% else %}
+    <div class="row g-3">
+      {% set gal_icons = ['fa-screwdriver-wrench','fa-car','fa-gears','fa-toolbox','fa-oil-can','fa-warehouse'] %}
+      {% for icon in gal_icons %}
+      <div class="col-6 col-md-4 col-lg-2 reveal">
+        <div class="gal">
+          <i class="fas {{ icon }}"></i>
+          <div class="cap">Örnek Görsel</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- KONUM & İLETİŞİM -->
+<section class="sec-pad" id="konum" style="background:#fff;">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><i class="fas fa-location-dot"></i> Konum & İletişim</span>
+      <h2 class="mt-3">Bize kolayca ulaşın</h2>
+      <p>Dilediğiniz zaman uğrayabilir, arayabilir ya da online randevu alabilirsiniz.</p>
+    </div>
+    <div class="panel reveal">
+      <div class="row g-0">
+        <div class="col-lg-7">
+          <iframe class="map-frame"
+                  src="https://www.google.com/maps?q=36.8272676,34.6176808&z=17&hl=tr&output=embed"
+                  loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Menteş Otomotiv Konum"></iframe>
+        </div>
+        <div class="col-lg-5">
+          <div class="p-4 p-lg-5 h-100 d-flex flex-column">
+            <div class="contact-row">
+              <span class="ic"><i class="fas fa-map-marker-alt"></i></span>
+              <div><strong>Adres</strong><span>Hüseyin Okan Merzeci Bulvarı, Kurdali Mah. No 261/A<br>Toroslar / Mersin</span></div>
+            </div>
+            <div class="contact-row">
+              <span class="ic"><i class="fas fa-user"></i></span>
+              <div><strong>Serkan Menteş</strong><a href="tel:+905457181333">+90 545 718 13 33</a></div>
+            </div>
+            <div class="contact-row">
+              <span class="ic"><i class="fas fa-envelope"></i></span>
+              <div><strong>E-posta</strong><a href="mailto:sadikmentes2133@gmail.com">sadikmentes2133@gmail.com</a></div>
+            </div>
+            <div class="contact-row">
+              <span class="ic"><i class="fas fa-clock"></i></span>
+              <div><strong>Çalışma Saatleri</strong><span>Pazartesi – Cumartesi: 08:00 – 19:00<br>Pazar: Kapalı</span></div>
+            </div>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=36.8272676,34.6176808"
+               target="_blank" rel="noopener" class="btn btn-grad mt-auto">
+              <i class="fas fa-diamond-turn-right me-2"></i>Yol Tarifi Al
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RANDEVU -->
+<section class="sec-pad" id="randevu">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        <div class="sec-head reveal">
+          <span class="eyebrow"><i class="fas fa-calendar-check"></i> Randevu</span>
+          <h2 class="mt-3">Online randevu alın</h2>
+          <p>Formu doldurun, en kısa sürede sizi arayarak randevunuzu onaylayalım.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true, category_filter=['success','danger','info','warning']) %}
+          {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} shadow-sm reveal">
+              <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>{{ message }}
+            </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="form-card reveal">
+          <form method="POST" action="{{ url_for('auth.public_appointment_request') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Ad Soyad</label>
+                <input type="text" name="name" class="form-control" placeholder="Adınız Soyadınız" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Telefon</label>
+                <input type="tel" name="phone" class="form-control" placeholder="05XX XXX XX XX" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Araç Bilgisi</label>
+                <input type="text" name="vehicle_info" class="form-control" placeholder="Plaka / Marka / Model">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Hizmet Türü</label>
+                <select name="service_type" class="form-select">
+                  <option value="">Seçiniz</option>
+                  <option>Motor Mekanik Tamir</option>
+                  <option>Periyodik Bakım</option>
+                  <option>Lastik & Balans</option>
+                  <option>Akü Servisi</option>
+                  <option>Fren Sistemi</option>
+                  <option>Klima Bakımı</option>
+                  <option>Elektrik & Arıza</option>
+                  <option>Dijital Arıza Tespiti</option>
+                  <option>Diğer</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Tercih Edilen Tarih / Saat</label>
+                <input type="datetime-local" name="preferred_datetime" class="form-control">
+              </div>
+              <div class="col-md-6 d-flex align-items-end">
+                <div class="text-muted small pb-2">
+                  <i class="fas fa-circle-info me-1 text-primary"></i>Tarih belirtmezseniz sizi arayarak uygun zamanı belirleriz.
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Mesajınız</label>
+                <textarea name="message" class="form-control" rows="3" placeholder="Aracınızla ilgili detay veya şikayetinizi yazabilirsiniz."></textarea>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-grad w-100 py-3"><i class="fas fa-paper-plane me-2"></i>Randevu Talebi Gönder</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-5">
+        <div class="brand" style="color:#fff;"><span class="brand-mark"><i class="fas fa-car-side"></i></span> Menteş Otomotiv</div>
+        <p class="small mt-3 mb-0" style="max-width:320px;">Motor mekanik tamir ve tüm oto servis ihtiyaçlarınız için
+          güvenilir, şeffaf ve dijital takipli hizmet. Toroslar / Mersin.</p>
+      </div>
+      <div class="col-6 col-md-3">
+        <h6>Hızlı Erişim</h6>
+        <div class="d-flex flex-column gap-2 small mt-3">
+          <a href="#hizmetler">Hizmetler</a>
+          <a href="#galeri">Galeri</a>
+          <a href="#konum">Konum</a>
+          <a href="#randevu">Randevu Al</a>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <h6>İletişim</h6>
+        <div class="d-flex flex-column gap-2 small mt-3">
+          <a href="tel:+905457181333"><i class="fas fa-phone me-2"></i>+90 545 718 13 33</a>
+          <a href="mailto:sadikmentes2133@gmail.com"><i class="fas fa-envelope me-2"></i>sadikmentes2133@gmail.com</a>
+          <span><i class="fas fa-location-dot me-2"></i>Kurdali Mah. No 261/A, Toroslar</span>
+          {% if current_user %}
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-grad btn-sm mt-2" style="max-width:170px;"><i class="fas fa-gauge-high me-1"></i>Panele Git</a>
+          {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-grad btn-sm mt-2" style="max-width:170px;"><i class="fas fa-right-to-bracket me-1"></i>Personel Girişi</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="foot-copy">&copy; {{ today.year if today else '' }} Menteş Otomotiv. Tüm hakları saklıdır.</div>
+  </div>
+</footer>
+
+<script>
+  // Navbar scroll efekti
+  const navWrap = document.getElementById('navWrap');
+  const onScroll = () => navWrap.classList.toggle('scrolled', window.scrollY > 30);
+  window.addEventListener('scroll', onScroll); onScroll();
+
+  // Mobil burger menü aç/kapat
+  function toggleMobileNav() {
+    const menu = document.getElementById('mobileMenu');
+    const open = menu.classList.toggle('open');
+    navWrap.classList.toggle('menu-open', open);
+    document.getElementById('navBurgerIcon').className = 'fas ' + (open ? 'fa-xmark' : 'fa-bars');
+    document.getElementById('navBurger').setAttribute('aria-expanded', open);
+  }
+  function closeMobileNav() {
+    document.getElementById('mobileMenu').classList.remove('open');
+    navWrap.classList.remove('menu-open');
+    document.getElementById('navBurgerIcon').className = 'fas fa-bars';
+    document.getElementById('navBurger').setAttribute('aria-expanded', 'false');
+  }
+  window.toggleMobileNav = toggleMobileNav;
+  window.closeMobileNav = closeMobileNav;
+
+  // Scroll reveal
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // Hero otomatik dönen slayt (crossfade)
+  (function () {
+    const box = document.getElementById('heroSlideshow');
+    if (!box) return;
+    const slides = box.querySelectorAll('.hero-slide');
+    if (slides.length < 2) return;
+    let i = 0;
+    setInterval(() => {
+      slides[i].classList.remove('active');
+      i = (i + 1) % slides.length;
+      slides[i].classList.add('active');
+    }, 3500);
+  })();
+
+  // Galeri lightbox (tıkla büyüt / küçült)
+  (function () {
+    const dataEl = document.getElementById('galleryData');
+    const lb = document.getElementById('lightbox');
+    if (!dataEl || !lb) return;
+    let images = [];
+    try { images = JSON.parse(dataEl.textContent); } catch (e) { return; }
+    if (!images.length) return;
+
+    const lbImg = document.getElementById('lbImg');
+    const counter = document.getElementById('lbCounter');
+    let cur = 0;
+
+    function show(i) {
+      cur = (i + images.length) % images.length;
+      lbImg.src = images[cur];
+      counter.textContent = (cur + 1) + ' / ' + images.length;
+    }
+    function open(i) { show(i); lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; }
+    function close() { lb.classList.remove('open'); lb.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
+
+    document.querySelectorAll('.ggrid-item').forEach(btn => {
+      btn.addEventListener('click', () => open(parseInt(btn.dataset.index, 10) || 0));
+    });
+    document.getElementById('lbClose').addEventListener('click', close);
+    document.getElementById('lbNext').addEventListener('click', (e) => { e.stopPropagation(); show(cur + 1); });
+    document.getElementById('lbPrev').addEventListener('click', (e) => { e.stopPropagation(); show(cur - 1); });
+    // Boş alana / görsele tıklayınca kapat (oklar hariç)
+    lb.addEventListener('click', (e) => { if (e.target === lb || e.target === lbImg) close(); });
+    // Klavye: Esc kapat, oklar gezin
+    document.addEventListener('keydown', (e) => {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowRight') show(cur + 1);
+      else if (e.key === 'ArrowLeft') show(cur - 1);
+    });
+  })();
+</script>
+</body>
+</html>

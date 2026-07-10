@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Kullanıcı Yönetimi – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h4 class="page-title">Kullanıcı Yönetimi</h4>
+    <p class="text-muted mb-0">{{ users | length }} kullanıcı</p>
+  </div>
+  <a href="{{ url_for('admin.user_new') }}" class="btn btn-primary">
+    <i class="fas fa-user-plus me-1"></i> Yeni Kullanıcı
+  </a>
+</div>
+<div class="row g-3">
+  {% for u in users %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card shadow-sm {% if not u.is_active %}opacity-60{% endif %}">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="customer-avatar-lg bg-{{ u.role_badge }}">{{ u.name[0].upper() }}</div>
+          <div>
+            <div class="fw-bold">{{ u.name }}</div>
+            <div class="text-muted small">@{{ u.username }}</div>
+            <span class="badge bg-{{ u.role_badge }}">{{ u.role_display }}</span>
+            {% if not u.is_active %}<span class="badge bg-secondary ms-1">Pasif</span>{% endif %}
+          </div>
+        </div>
+        <div class="info-row small"><i class="fas fa-phone text-muted me-2"></i>{{ u.phone or '–' }}</div>
+        <div class="info-row small"><i class="fas fa-envelope text-muted me-2"></i>{{ u.email or '–' }}</div>
+        <div class="info-row small"><i class="fas fa-calendar text-muted me-2"></i>Kayıt: {{ u.created_at | tr_date }}</div>
+        <div class="d-flex gap-2 mt-3">
+          <a href="{{ url_for('admin.user_edit', id=u.id) }}" class="btn btn-sm btn-outline-primary flex-grow-1">
+            <i class="fas fa-pen me-1"></i> Düzenle
+          </a>
+          <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal"
+                  data-bs-target="#pwModal{{ u.id }}" title="Şifre Sıfırla">
+            <i class="fas fa-key"></i>
+          </button>
+          {% if u.id != current_user.id %}
+          <form method="post" action="{{ url_for('admin.user_delete', id=u.id) }}"
+                onsubmit="return confirm('{{ u.name }} kullanıcısını silmek istediğinizden emin misiniz?')">
+            <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Şifre Sıfırla Modal -->
+  <div class="modal fade" id="pwModal{{ u.id }}" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-warning bg-opacity-10 border-0">
+          <h6 class="modal-title fw-bold"><i class="fas fa-key me-2 text-warning"></i>Şifre Sıfırla</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form method="post" action="{{ url_for('admin.reset_password', id=u.id) }}">
+          <div class="modal-body">
+            <div class="text-center mb-3">
+              <div class="fw-bold">{{ u.name }}</div>
+              <div class="small text-muted">@{{ u.username }}</div>
+            </div>
+            <label class="form-label fw-semibold small">Yeni Şifre</label>
+            <input type="text" name="new_password" class="form-control" required minlength="6"
+                   placeholder="En az 6 karakter" autocomplete="off">
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+            <button type="submit" class="btn btn-sm btn-warning fw-bold">
+              <i class="fas fa-check me-1"></i>Güncelle
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

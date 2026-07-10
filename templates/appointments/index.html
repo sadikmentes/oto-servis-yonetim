@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Randevular – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h4 class="page-title"><i class="fas fa-calendar-alt text-primary me-2"></i>Randevular</h4>
+    <p class="text-muted mb-0">{{ upcoming | length }} yaklaşan randevu</p>
+  </div>
+  {% if current_user.role in ('admin','receptionist') %}
+  <a href="{{ url_for('appointments.new') }}" class="btn btn-primary">
+    <i class="fas fa-calendar-plus me-1"></i> Yeni Randevu
+  </a>
+  {% endif %}
+</div>
+
+<!-- Özet kutuları -->
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100 border-start border-4 border-primary">
+      <div class="card-body py-2">
+        <div class="small text-muted">Bugün</div>
+        <div class="h4 mb-0 fw-bold">{{ groups.today | length }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100 border-start border-4 border-info">
+      <div class="card-body py-2">
+        <div class="small text-muted">Yarın</div>
+        <div class="h4 mb-0 fw-bold">{{ groups.tomorrow | length }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100 border-start border-4 border-success">
+      <div class="card-body py-2">
+        <div class="small text-muted">Bu Hafta</div>
+        <div class="h4 mb-0 fw-bold">{{ groups.this_week | length }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100 border-start border-4 border-secondary">
+      <div class="card-body py-2">
+        <div class="small text-muted">Sonra</div>
+        <div class="h4 mb-0 fw-bold">{{ groups.later | length }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% macro appt_card(apt, highlight=false) %}
+<div class="appt-row {% if highlight %}appt-row-today{% endif %}">
+  <div class="appt-time-col">
+    <div class="appt-time">{{ apt.appointment_datetime.strftime('%H:%M') }}</div>
+    <div class="appt-dur small text-muted">{{ apt.duration_minutes }} dk</div>
+  </div>
+  <div class="appt-status-bar bg-{{ apt.status_color }}"></div>
+  <div class="appt-content">
+    <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+      <div>
+        <div class="fw-bold">
+          <i class="fas fa-user text-muted me-1 small"></i>{{ apt.customer.name }}
+          <a href="tel:{{ apt.customer.phone }}" class="ms-2 small text-decoration-none">
+            <i class="fas fa-phone"></i> {{ apt.customer.phone }}
+          </a>
+        </div>
+        {% if apt.vehicle %}
+        <div class="small mt-1">
+          <span class="plate-badge-sm">{{ apt.vehicle.plate }}</span>
+          <span class="text-muted">{{ apt.vehicle.brand }} {{ apt.vehicle.model }}</span>
+        </div>
+        {% endif %}
+        {% if apt.service_type %}
+        <div class="small text-muted mt-1"><i class="fas fa-wrench me-1"></i>{{ apt.service_type }}</div>
+        {% endif %}
+        {% if apt.notes %}
+        <div class="small text-muted fst-italic mt-1">"{{ apt.notes[:120] }}{% if apt.notes|length > 120 %}…{% endif %}"</div>
+        {% endif %}
+      </div>
+      <span class="badge bg-{{ apt.status_color }}">{{ apt.status_display }}</span>
+    </div>
+
+    {% if current_user.role in ('admin','receptionist') %}
+    <div class="d-flex gap-1 mt-2 flex-wrap">
+      {% if apt.status == 'scheduled' %}
+      <form method="post" action="{{ url_for('appointments.set_status', id=apt.id, status='confirmed') }}">
+        <button class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i>Onayla</button>
+      </form>
+      {% endif %}
+      {% if apt.status in ('scheduled','confirmed') %}
+      <form method="post" action="{{ url_for('appointments.set_status', id=apt.id, status='completed') }}">
+        <button class="btn btn-sm btn-outline-success"><i class="fas fa-check-double me-1"></i>Tamamlandı</button>
+      </form>
+      <form method="post" action="{{ url_for('appointments.set_status', id=apt.id, status='cancelled') }}"
+            onsubmit="return confirm('Randevuyu iptal etmek istiyor musunuz?')">
+        <button class="btn btn-sm btn-outline-warning"><i class="fas fa-ban me-1"></i>İptal</button>
+      </form>
+      {% endif %}
+      <a href="{{ url_for('appointments.edit', id=apt.id) }}" class="btn btn-sm btn-outline-secondary">
+        <i class="fas fa-pen me-1"></i>Düzenle
+      </a>
+      <form method="post" action="{{ url_for('appointments.delete', id=apt.id) }}"
+            onsubmit="return confirm('Randevuyu silmek istediğinizden emin misiniz?')">
+        <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro group_section(title, icon, items, color, highlight=false) %}
+{% if items %}
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+    <h6 class="fw-bold mb-0"><i class="fas {{ icon }} me-2 text-{{ color }}"></i>{{ title }}</h6>
+    <span class="badge bg-{{ color }}">{{ items | length }}</span>
+  </div>
+  <div class="appt-list">
+    {% for apt in items %}
+      {{ appt_card(apt, highlight) }}
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endmacro %}
+
+{{ group_section('Bugün', 'fa-bolt', groups.today, 'primary', true) }}
+{{ group_section('Yarın', 'fa-sun', groups.tomorrow, 'info') }}
+{{ group_section('Bu Hafta', 'fa-calendar-week', groups.this_week, 'success') }}
+{{ group_section('Sonra', 'fa-calendar-day', groups.later, 'secondary') }}
+
+{% if not upcoming %}
+<div class="card shadow-sm">
+  <div class="card-body text-center text-muted py-5">
+    <i class="fas fa-calendar fa-3x mb-3 d-block opacity-25"></i>
+    <p class="mb-3">Yaklaşan randevu bulunmuyor.</p>
+    {% if current_user.role in ('admin','receptionist') %}
+    <a href="{{ url_for('appointments.new') }}" class="btn btn-primary">
+      <i class="fas fa-calendar-plus me-1"></i> İlk randevuyu oluştur
+    </a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Geçmiş Randevular -->
+{% if past %}
+<div class="card shadow-sm mt-4">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0"><i class="fas fa-history me-2 text-muted"></i>Geçmiş Randevular</h6>
+    <span class="small text-muted">Son {{ past | length }} kayıt</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Tarih & Saat</th>
+          <th>Müşteri</th>
+          <th>Araç</th>
+          <th>Hizmet</th>
+          <th>Durum</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for apt in past %}
+        <tr>
+          <td class="small">
+            <strong>{{ apt.appointment_datetime.strftime('%d.%m.%Y') }}</strong>
+            <span class="text-muted ms-1">{{ apt.appointment_datetime.strftime('%H:%M') }}</span>
+          </td>
+          <td>
+            <div class="small fw-semibold">{{ apt.customer.name }}</div>
+            <div class="text-muted" style="font-size:0.75rem">{{ apt.customer.phone }}</div>
+          </td>
+          <td class="small">
+            {% if apt.vehicle %}<span class="plate-badge-sm">{{ apt.vehicle.plate }}</span>{% else %}–{% endif %}
+          </td>
+          <td class="small text-muted">{{ apt.service_type or '–' }}</td>
+          <td><span class="badge bg-{{ apt.status_color }}">{{ apt.status_display }}</span></td>
+          <td>
+            {% if current_user.role in ('admin','receptionist') %}
+            <a href="{{ url_for('appointments.edit', id=apt.id) }}" class="btn btn-sm btn-outline-secondary">
+              <i class="fas fa-pen"></i>
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<style>
+.appt-list { display: flex; flex-direction: column; }
+.appt-row {
+  display: flex; align-items: stretch;
+  border-top: 1px solid #f1f5f9;
+  padding: 0;
+}
+.appt-row:first-child { border-top: none; }
+.appt-row-today { background: linear-gradient(90deg, rgba(37,99,235,0.04), transparent 40%); }
+.appt-time-col {
+  padding: 0.75rem 1rem; min-width: 90px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  border-right: 1px solid #f1f5f9;
+}
+.appt-time { font-size: 1.25rem; font-weight: 700; color: #0f172a; line-height: 1; }
+.appt-dur { margin-top: 4px; }
+.appt-status-bar { width: 4px; }
+.appt-content { padding: 0.75rem 1rem; flex: 1; min-width: 0; }
+</style>
+{% endblock %}

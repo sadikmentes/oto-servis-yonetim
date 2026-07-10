@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Araç Düzenle' if vehicle else 'Yeni Araç' }} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('vehicles.list') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h4 class="page-title mb-0">{{ 'Araç Düzenle' if vehicle else 'Yeni Araç Kaydı' }}</h4>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body p-4">
+    <form method="POST" id="vehicleForm">
+      <!-- TEMEL BİLGİLER -->
+      <div class="row g-3 mb-2">
+        <div class="col-12"><h6 class="fw-bold text-primary border-bottom pb-2"><i class="fas fa-car me-2"></i>Temel Bilgiler</h6></div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Müşteri <span class="text-danger">*</span></label>
+          <select name="customer_id" id="customerSelect" class="form-select" required>
+            <option value="">Müşteri seçin...</option>
+            {% for c in customers %}
+            <option value="{{ c.id }}" {% if vehicle and vehicle.customer_id == c.id %}selected{% elif preselect_customer and preselect_customer == c.id|string %}selected{% endif %}>
+              {{ c.name }} – {{ c.phone }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Plaka <span class="text-danger">*</span></label>
+          <input type="text" name="plate" class="form-control text-uppercase fw-bold"
+                 value="{{ vehicle.plate if vehicle else '' }}" required
+                 pattern="[0-9]{2}[A-Za-z]{1,3}[0-9]{2,4}"
+                 title="Geçerli bir Türk plakası girin (örn: 34ABC123)"
+                 placeholder="34 ABC 123" oninput="this.value=this.value.toUpperCase().replace(/İ/g,'I').replace(/\s+/g,'')">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Ruhsat Sahibi</label>
+          <input type="text" name="owner_name" class="form-control" value="{{ vehicle.owner_name if vehicle else '' }}" placeholder="Ruhsattaki isim">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Marka <span class="text-danger">*</span></label>
+          <input type="text" name="brand" list="brandList" class="form-control" value="{{ vehicle.brand if vehicle else '' }}" required placeholder="Ford, BMW...">
+          <datalist id="brandList">
+            {% for b in ['Audi','BMW','Chevrolet','Citroen','Dacia','Fiat','Ford','Honda','Hyundai','Kia','Land Rover','Mercedes-Benz','Nissan','Opel','Peugeot','Renault','Seat','Skoda','Subaru','Suzuki','Toyota','Volkswagen','Volvo'] %}
+            <option value="{{ b }}">
+            {% endfor %}
+          </datalist>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Model <span class="text-danger">*</span></label>
+          <input type="text" name="model" class="form-control" value="{{ vehicle.model if vehicle else '' }}" required placeholder="Focus, Clio...">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Paket / Versiyon</label>
+          <input type="text" name="package" class="form-control" value="{{ vehicle.package if vehicle else '' }}" placeholder="Titanium, Style...">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Model Yılı</label>
+          <select name="year" class="form-select">
+            <option value="">Seçin...</option>
+            {% for y in range(2025, 1979, -1) %}
+            <option value="{{ y }}" {% if vehicle and vehicle.year == y %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Yakıt Tipi</label>
+          <select name="fuel_type" class="form-select">
+            <option value="">Seçin...</option>
+            {% for ft in ['Benzin','Dizel','LPG','Benzin+LPG','Elektrik','Hibrit (Benzin)','Hibrit (Dizel)'] %}
+            <option {% if vehicle and vehicle.fuel_type == ft %}selected{% endif %}>{{ ft }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Vites Tipi</label>
+          <select name="transmission" class="form-select">
+            <option value="">Seçin...</option>
+            {% for t in ['Manuel','Otomatik','Yarı Otomatik (DSG/DCT)','CVT','Tiptronic'] %}
+            <option {% if vehicle and vehicle.transmission == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-semibold">Motor (cc)</label>
+          <input type="text" name="engine_cc" class="form-control" value="{{ vehicle.engine_cc if vehicle else '' }}" placeholder="1600">
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="turbo" id="turboCheck" {% if vehicle and vehicle.turbo %}checked{% endif %}>
+            <label class="form-check-label fw-semibold" for="turboCheck">Turbo</label>
+          </div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-semibold">Renk</label>
+          <input type="text" name="color" class="form-control" value="{{ vehicle.color if vehicle else '' }}" placeholder="Beyaz">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Kilometre</label>
+          <div class="input-group">
+            <input type="number" name="mileage" class="form-control" value="{{ vehicle.mileage if vehicle else '' }}" min="0" placeholder="85000">
+            <span class="input-group-text">km</span>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Muayene Tarihi</label>
+          <input type="date" name="inspection_date" class="form-control"
+                 value="{{ vehicle.inspection_date.strftime('%Y-%m-%d') if vehicle and vehicle.inspection_date else '' }}">
+        </div>
+      </div>
+
+      <!-- TEKNİK BİLGİLER -->
+      <div class="row g-3 mb-2 mt-2">
+        <div class="col-12"><h6 class="fw-bold text-warning border-bottom pb-2"><i class="fas fa-oil-can me-2"></i>Teknik & Bakım Bilgileri</h6></div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Yağ Tipi / Viskozite</label>
+          <input type="text" name="oil_type" list="oilList" class="form-control"
+                 value="{{ vehicle.oil_type if vehicle else '' }}" placeholder="5W-30, 5W-40...">
+          <datalist id="oilList">
+            {% for o in ['5W-30','5W-40','0W-20','0W-30','10W-40','15W-40','5W-20'] %}
+            <option value="{{ o }}">{% endfor %}
+          </datalist>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Yağ Markası</label>
+          <input type="text" name="oil_brand" list="oilBrandList" class="form-control"
+                 value="{{ vehicle.oil_brand if vehicle else '' }}" placeholder="Castrol, Shell...">
+          <datalist id="oilBrandList">
+            {% for b in ['Castrol','Shell','Mobil','Total','Valvoline','Liqui Moly','Motul','Petrol Ofisi'] %}
+            <option value="{{ b }}">{% endfor %}
+          </datalist>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Sonraki Yağ Değişimi (km)</label>
+          <div class="input-group">
+            <input type="number" name="next_oil_change_km" class="form-control"
+                   value="{{ vehicle.next_oil_change_km if vehicle else '' }}" placeholder="100000">
+            <span class="input-group-text">km</span>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Lastik Ebatı</label>
+          <input type="text" name="tire_size" class="form-control"
+                 value="{{ vehicle.tire_size if vehicle else '' }}" placeholder="205/55 R16">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Akü Bilgisi</label>
+          <input type="text" name="battery_info" class="form-control"
+                 value="{{ vehicle.battery_info if vehicle else '' }}" placeholder="60Ah / 540 CCA – Varta Silver">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Şasi No (VIN)</label>
+          <input type="text" name="chassis_no" class="form-control font-monospace"
+                 value="{{ vehicle.chassis_no if vehicle else '' }}" placeholder="WVWZZZ1KZ...">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Motor No</label>
+          <input type="text" name="engine_no" class="form-control font-monospace"
+                 value="{{ vehicle.engine_no if vehicle else '' }}">
+        </div>
+      </div>
+
+      <!-- DİĞER -->
+      <div class="row g-3 mt-1">
+        <div class="col-12"><h6 class="fw-bold text-secondary border-bottom pb-2"><i class="fas fa-file-alt me-2"></i>Diğer Bilgiler</h6></div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Sigorta Bilgisi</label>
+          <input type="text" name="insurance_info" class="form-control"
+                 value="{{ vehicle.insurance_info if vehicle else '' }}"
+                 placeholder="Şirket adı – Poliçe no – Bitiş tarihi">
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Araç Notları</label>
+          <textarea name="notes" class="form-control" rows="2"
+                    placeholder="Önemli notlar, kronik arızalar, müşteri tercihleri...">{{ vehicle.notes if vehicle else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" id="vehicleSubmitBtn" class="btn btn-primary px-4">
+          <i class="fas fa-save me-1"></i> {{ 'Güncelle' if vehicle else 'Aracı Kaydet' }}
+        </button>
+        <a href="{{ url_for('vehicles.detail', id=vehicle.id) if vehicle else url_for('vehicles.list') }}" class="btn btn-outline-secondary">İptal</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+// ── Çift gönderim koruması: butona iki kez basınca ikinci submit engellenir ──
+(function(){
+  const form = document.getElementById('vehicleForm');
+  const btn  = document.getElementById('vehicleSubmitBtn');
+  if(!form || !btn) return;
+  let gonderildi = false;
+  form.addEventListener('submit', function(e){
+    if(gonderildi){ e.preventDefault(); return; }
+    gonderildi = true;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Kaydediliyor...';
+  });
+})();
+</script>
+{% endblock %}
+{% endblock %}

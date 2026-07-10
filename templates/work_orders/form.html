@@ -1,0 +1,537 @@
+{% extends "base.html" %}
+{% block title %}{% if work_order %}İş Emri Düzenle{% else %}Yeni İş Emri{% endif %} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<style>
+  .suggest-box {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 1080;
+    background: #fff; border: 1px solid #dee2e6; border-radius: .375rem;
+    box-shadow: 0 6px 18px rgba(0,0,0,.12);
+    max-height: 240px; overflow-y: auto; display: none; margin-top: 2px;
+  }
+  .suggest-box.show { display: block; }
+  .suggest-item { padding: .55rem .75rem; cursor: pointer; font-size: .95rem; }
+  .suggest-item:active, .suggest-item:hover { background: #e9ecef; }
+</style>
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{% if work_order %}{{ url_for('work_orders.detail', id=work_order.id) }}{% else %}{{ url_for('work_orders.list') }}{% endif %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h4 class="page-title mb-0">{% if work_order %}İş Emri Düzenle · <code>{{ work_order.order_no }}</code>{% else %}Yeni İş Emri{% endif %}</h4>
+  </div>
+  <div class="d-flex gap-2">
+    {% if not work_order %}
+    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#customerPickerModal">
+      <i class="fas fa-users me-1"></i> Mevcut Müşteri Seç
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="workOrderForm" novalidate>
+  <input type="hidden" name="existing_customer_id" id="existingCustomerId">
+
+  <div class="row g-3">
+
+    <!-- MÜŞTERİ -->
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-user me-2 text-primary"></i>Müşteri</h6></div>
+        <div class="card-body">
+          <div id="selectedCustomerBadge" class="alert alert-success py-2 d-none d-flex align-items-center justify-content-between mb-3">
+            <span><i class="fas fa-check-circle me-2"></i><strong id="selectedCustomerName"></strong></span>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearSelectedCustomer()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Ad Soyad <span class="text-danger">*</span></label>
+            <input type="text" name="customer_name" id="customerName" autocomplete="off" class="form-control" placeholder="Ahmet Yılmaz"
+                   value="{{ work_order.customer.name if work_order else '' }}">
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-semibold">Telefon <span class="text-danger">*</span></label>
+            <input type="tel" name="customer_phone" id="customerPhone" autocomplete="off" class="form-control" placeholder="05XX XXX XX XX"
+                   value="{{ work_order.customer.phone if work_order else '' }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARAÇ -->
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <h6 class="fw-bold mb-0"><i class="fas fa-car me-2 text-primary"></i>Araç</h6>
+          <button type="button" id="vehiclePickerBtn" class="btn btn-sm btn-outline-secondary d-none" data-bs-toggle="modal" data-bs-target="#vehiclePickerModal">
+            <i class="fas fa-list me-1"></i>Müşterinin araçları
+          </button>
+        </div>
+        <div class="card-body">
+          <input type="hidden" name="vehicle_id" id="vehicleIdHidden">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Plaka <span class="text-danger">*</span></label>
+            <input type="text" name="plate" id="plateInput" class="form-control text-uppercase fw-bold"
+                   placeholder="34 ABC 123" required autocomplete="off"
+                   value="{{ work_order.vehicle.plate if work_order else (preselect_vehicle.plate if preselect_vehicle else '') }}"
+                   oninput="this.value=this.value.toUpperCase().replace(/İ/g,'I').replace(/\s+/g,'')">
+            <div id="plateLookupHint" class="form-text small mt-1"></div>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Marka</label>
+              <div class="position-relative">
+                <input type="text" name="brand" id="vBrand" autocomplete="off" class="form-control"
+                       value="{{ work_order.vehicle.brand if work_order else (preselect_vehicle.brand if preselect_vehicle else '') }}" placeholder="Ford, BMW...">
+                <div class="suggest-box" id="vBrandSuggest"></div>
+              </div>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Model</label>
+              <div class="position-relative">
+                <input type="text" name="model" id="vModel" autocomplete="off" class="form-control"
+                       value="{{ work_order.vehicle.model if work_order else (preselect_vehicle.model if preselect_vehicle else '') }}" placeholder="Önce marka seçin">
+                <div class="suggest-box" id="vModelSuggest"></div>
+              </div>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Yıl</label>
+              <select name="year" id="vYear" class="form-select">
+                <option value="">–</option>
+                {% for y in range(2026, 1990, -1) %}
+                <option value="{{ y }}" {% if (work_order and work_order.vehicle.year == y) or (preselect_vehicle and preselect_vehicle.year == y) %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Yakıt</label>
+              <select name="fuel_type" id="vFuel" class="form-select">
+                <option value="">–</option>
+                {% for ft in ['Benzin','Dizel','LPG','Benzin+LPG','Elektrik','Hibrit'] %}
+                <option value="{{ ft }}" {% if (work_order and work_order.vehicle.fuel_type == ft) or (preselect_vehicle and preselect_vehicle.fuel_type == ft) %}selected{% endif %}>{{ ft }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Renk</label>
+              <div class="position-relative">
+                <input type="text" name="color" id="vColor" autocomplete="off" class="form-control"
+                       value="{{ work_order.vehicle.color if work_order else (preselect_vehicle.color if preselect_vehicle else '') }}" placeholder="Beyaz">
+                <div class="suggest-box" id="vColorSuggest"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- İŞ EMRİ -->
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-clipboard-list me-2 text-primary"></i>İş Emri</h6></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Giriş Kilometresi</label>
+              <div class="input-group">
+                <input type="number" name="mileage_in" id="mileageInput" class="form-control" min="0" placeholder="85000"
+                       value="{{ work_order.mileage_in if work_order and work_order.mileage_in else '' }}">
+                <span class="input-group-text">km</span>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Usta (opsiyonel)</label>
+              <select name="technician_id" class="form-select">
+                <option value="">Atama yapma</option>
+                {% for t in technicians %}
+                <option value="{{ t.id }}" {% if work_order and work_order.technician_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Tahmini Teslim (opsiyonel)</label>
+              <input type="datetime-local" name="estimated_delivery" class="form-control"
+                     value="{{ work_order.estimated_delivery.strftime('%Y-%m-%dT%H:%M') if work_order and work_order.estimated_delivery else '' }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Müşteri Şikayeti</label>
+              <textarea name="complaint" class="form-control" rows="3"
+                        placeholder="Müşterinin bildirdiği sorun: fren sesi var, yağ lambası yanıyor...">{{ work_order.complaint if work_order and work_order.complaint else '' }}</textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">İç Not (opsiyonel)</label>
+              <textarea name="notes" class="form-control" rows="2"
+                        placeholder="Ön muayene notları...">{{ work_order.notes if work_order and work_order.notes else '' }}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOTOĞRAF (sadece yeni iş emrinde) -->
+    {% if not work_order %}
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-camera me-2 text-success"></i>Teslim Alım Fotoğrafları <small class="text-muted fw-normal">(opsiyonel)</small></h6></div>
+        <div class="card-body">
+          <input type="file" name="photos" class="form-control" accept="image/*" multiple onchange="previewPhotos(this)">
+          <input type="hidden" name="photo_type" value="before">
+          <div id="photoPreview" class="d-flex flex-wrap gap-2 mt-3"></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="d-flex gap-2 mt-3">
+    <button type="submit" class="btn btn-primary btn-lg px-5">
+      {% if work_order %}<i class="fas fa-save me-2"></i>Değişiklikleri Kaydet{% else %}<i class="fas fa-plus me-2"></i>İş Emri Oluştur{% endif %}
+    </button>
+    <a href="{% if work_order %}{{ url_for('work_orders.detail', id=work_order.id) }}{% else %}{{ url_for('work_orders.list') }}{% endif %}" class="btn btn-outline-secondary btn-lg">İptal</a>
+  </div>
+</form>
+
+<!-- MÜŞTERİ SEÇİM MODAL -->
+<div class="modal fade" id="customerPickerModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-users me-2 text-primary"></i>Mevcut Müşteri Seç</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="input-group mb-3">
+          <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+          <input type="text" id="customerModalSearch" class="form-control" placeholder="Ad veya telefon ile ara..." autocomplete="off">
+        </div>
+        <div id="customerModalList" class="list-group">
+          <div class="text-center text-muted py-4 small">Aramaya başlayın veya tümünü görmek için boş bırakın</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ARAÇ SEÇİM MODAL -->
+<div class="modal fade" id="vehiclePickerModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-car me-2 text-primary"></i>Müşterinin Araçları</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="vehicleModalList" class="list-group"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// MARKA → MODEL HARİTASI (Türkiye'de yaygın araçlar)
+const CAR_MODELS = {
+  'Audi': ['A1','A3','A4','A5','A6','A7','A8','Q2','Q3','Q5','Q7','Q8','TT','e-tron'],
+  'BMW': ['1 Serisi','2 Serisi','3 Serisi','4 Serisi','5 Serisi','6 Serisi','7 Serisi','8 Serisi','X1','X2','X3','X4','X5','X6','X7','i3','i4','iX','Z4'],
+  'Citroen': ['C1','C3','C3 Aircross','C4','C4 Cactus','C4 Picasso','C5','C5 Aircross','Berlingo','Jumpy','Jumper','DS3','DS4','DS5'],
+  'Dacia': ['Sandero','Sandero Stepway','Logan','Duster','Dokker','Lodgy','Jogger','Spring'],
+  'Fiat': ['Egea','Egea Sedan','Egea Hatchback','Egea Cross','500','500L','500X','Panda','Punto','Doblo','Fiorino','Linea','Ducato','Tipo','Bravo'],
+  'Ford': ['Fiesta','Focus','Mondeo','Kuga','Puma','EcoSport','Escape','Edge','Explorer','Ranger','Transit','Tourneo Connect','Tourneo Courier','Tourneo Custom','Mustang','Galaxy','S-Max','C-Max'],
+  'Honda': ['Jazz','Civic','City','Accord','CR-V','HR-V','ZR-V','Pilot','Insight'],
+  'Hyundai': ['i10','i20','i30','Accent','Elantra','Sonata','Tucson','Santa Fe','Kona','Bayon','Ioniq','Ioniq 5','H1','H100'],
+  'Kia': ['Picanto','Rio','Ceed','Cerato','Forte','Optima','Sportage','Sorento','Niro','Stonic','Soul','EV6','Carnival'],
+  'Mercedes-Benz': ['A-Serisi','B-Serisi','C-Serisi','CLA','CLS','E-Serisi','S-Serisi','G-Serisi','GLA','GLB','GLC','GLE','GLS','SLK','SL','Vito','V-Class','Sprinter','EQA','EQB','EQC','EQS'],
+  'Nissan': ['Micra','Note','Sunny','Almera','Sentra','Juke','Qashqai','X-Trail','Pathfinder','Murano','Navara','Leaf','GT-R'],
+  'Opel': ['Adam','Corsa','Astra','Insignia','Mokka','Crossland','Grandland','Combo','Vivaro','Movano','Zafira','Meriva'],
+  'Peugeot': ['108','208','301','308','408','508','2008','3008','5008','Partner','Rifter','Expert','Traveller','Boxer','Bipper'],
+  'Renault': ['Twingo','Clio','Symbol','Megane','Megane Sedan','Talisman','Fluence','Captur','Kadjar','Koleos','Arkana','Duster','Kangoo','Trafic','Master','Zoe'],
+  'Seat': ['Mii','Ibiza','Leon','Toledo','Arona','Ateca','Tarraco','Alhambra'],
+  'Skoda': ['Citigo','Fabia','Scala','Rapid','Octavia','Superb','Kamiq','Karoq','Kodiaq','Enyaq'],
+  'Toyota': ['Aygo','Yaris','Yaris Cross','Corolla','Corolla Cross','Auris','Camry','Avensis','C-HR','RAV4','Highlander','Land Cruiser','Hilux','Proace','bZ4X','Prius'],
+  'Volkswagen': ['Up','Polo','Golf','Jetta','Passat','Arteon','T-Cross','T-Roc','Tiguan','Touareg','Touran','Sharan','Caddy','Transporter','Crafter','Amarok','ID.3','ID.4','ID.5','ID.7'],
+  'Volvo': ['S60','S90','V40','V60','V90','XC40','XC60','XC90','C40']
+};
+
+// ── Mobil uyumlu özel açılır öneri kutusu ───────────────────────────────
+// (Yerli <datalist> mobil tarayıcılarda güvenilir biçimde açılmıyor.)
+const COLORS = ['Beyaz','Siyah','Gri','Gümüş','Kırmızı','Mavi','Lacivert','Yeşil',
+  'Sarı','Turuncu','Kahverengi','Bej','Bordo','Mor','Füme'];
+
+function brandsList() { return Object.keys(CAR_MODELS); }
+function modelsForBrand() {
+  const brand = document.getElementById('vBrand').value.trim();
+  const key = Object.keys(CAR_MODELS).find(k => k.toLowerCase() === brand.toLowerCase());
+  return key ? CAR_MODELS[key] : [];
+}
+
+function attachSuggest(inputId, boxId, itemsFn) {
+  const input = document.getElementById(inputId);
+  const box   = document.getElementById(boxId);
+  if (!input || !box) return;
+  function render() {
+    const items = itemsFn();
+    const f = input.value.trim().toLocaleLowerCase('tr');
+    const matches = (f ? items.filter(x => x.toLocaleLowerCase('tr').includes(f)) : items).slice(0, 60);
+    if (!matches.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    box.innerHTML = matches.map(m => `<div class="suggest-item">${m}</div>`).join('');
+    box.classList.add('show');
+  }
+  input.addEventListener('focus', render);
+  input.addEventListener('input', render);
+  // Tıklama/dokunma kaydı için kapanmayı geciktir
+  input.addEventListener('blur', () => setTimeout(() => box.classList.remove('show'), 200));
+  box.addEventListener('click', e => {
+    const it = e.target.closest('.suggest-item');
+    if (!it) return;
+    input.value = it.textContent;
+    box.classList.remove('show');
+    input.dispatchEvent(new Event('change'));
+  });
+}
+
+// Marka değişince modelin yer tutucusunu güncelle (öneriler dinamik okunur)
+function updateModelList() {
+  const brand = document.getElementById('vBrand').value.trim();
+  const key = Object.keys(CAR_MODELS).find(k => k.toLowerCase() === brand.toLowerCase());
+  const mi = document.getElementById('vModel');
+  if (mi) mi.placeholder = key ? `örn: ${CAR_MODELS[key][0]}` : 'Marka seçin';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  attachSuggest('vBrand', 'vBrandSuggest', brandsList);
+  attachSuggest('vModel', 'vModelSuggest', modelsForBrand);
+  attachSuggest('vColor', 'vColorSuggest', () => COLORS);
+  updateModelList();
+});
+document.getElementById('vBrand').addEventListener('input', updateModelList);
+document.getElementById('vBrand').addEventListener('change', updateModelList);
+
+// Müşteri arama (modal)
+const modalSearch = document.getElementById('customerModalSearch');
+const modalList = document.getElementById('customerModalList');
+
+function loadCustomers(q = '') {
+  fetch(`/api/musteriler/ara?q=${encodeURIComponent(q || '')}`)
+    .then(r => r.json())
+    .then(data => {
+      if (!data.length) {
+        modalList.innerHTML = '<div class="text-center text-muted py-4 small">Müşteri bulunamadı</div>';
+        return;
+      }
+      modalList.innerHTML = data.map(c =>
+        `<button type="button" class="list-group-item list-group-item-action" onclick="pickCustomer(${c.id},'${c.name.replace(/'/g,"\\'")}','${c.phone}')">
+          <div class="fw-semibold">${c.name}</div>
+          <div class="text-muted small"><i class="fas fa-phone me-1"></i>${c.phone}</div>
+        </button>`
+      ).join('');
+    });
+}
+
+document.getElementById('customerPickerModal').addEventListener('shown.bs.modal', () => {
+  modalSearch.value = '';
+  modalSearch.focus();
+  loadCustomers('');
+});
+
+modalSearch.addEventListener('input', function() {
+  clearTimeout(this._t);
+  this._t = setTimeout(() => loadCustomers(this.value.trim()), 250);
+});
+
+function pickCustomer(id, name, phone) {
+  document.getElementById('existingCustomerId').value = id;
+  document.getElementById('customerName').value = name;
+  document.getElementById('customerPhone').value = phone;
+  document.getElementById('selectedCustomerName').textContent = `${name} – ${phone}`;
+  document.getElementById('selectedCustomerBadge').classList.remove('d-none');
+  document.getElementById('customerName').readOnly = true;
+  document.getElementById('customerPhone').readOnly = true;
+  bootstrap.Modal.getInstance(document.getElementById('customerPickerModal')).hide();
+
+  // Müşterinin araçlarını yükle
+  fetch(`/api/musteri/${id}/araclar`)
+    .then(r => r.json())
+    .then(vehicles => {
+      const btn = document.getElementById('vehiclePickerBtn');
+      const list = document.getElementById('vehicleModalList');
+      if (vehicles && vehicles.length) {
+        btn.classList.remove('d-none');
+        list.innerHTML = vehicles.map(v =>
+          `<button type="button" class="list-group-item list-group-item-action" onclick="pickVehicle(${v.id},'${v.plate}','${(v.brand||'').replace(/'/g,"\\'")}','${(v.model||'').replace(/'/g,"\\'")}',${v.year || 'null'},'${v.fuel_type||''}','${v.color||''}')">
+            <div class="fw-bold">${v.plate}</div>
+            <div class="small text-muted">${v.brand || ''} ${v.model || ''} ${v.year || ''}</div>
+          </button>`
+        ).join('') + `<button type="button" class="list-group-item list-group-item-action text-primary fw-semibold" data-bs-dismiss="modal">
+          <i class="fas fa-plus me-1"></i>Yeni araç (manuel gir)
+        </button>`;
+      } else {
+        btn.classList.add('d-none');
+      }
+    });
+}
+
+function pickVehicle(id, plate, brand, model, year, fuel, color) {
+  document.getElementById('vehicleIdHidden').value = id;
+  document.getElementById('plateInput').value = plate;
+  document.getElementById('vBrand').value = brand || '';
+  document.getElementById('vModel').value = model || '';
+  if (year && year !== 'null') document.getElementById('vYear').value = year;
+  if (fuel) document.getElementById('vFuel').value = fuel;
+  document.getElementById('vColor').value = color || '';
+  bootstrap.Modal.getInstance(document.getElementById('vehiclePickerModal')).hide();
+}
+
+// Kullanıcı X'e basıp müşteriyi temizlerse, aynı plaka için otomatik müşteri
+// doldurmayı bastır (araç el değiştirdi — yeni isim girilecek).
+let _suppressCustomerAutofill = false;
+
+function clearSelectedCustomer() {
+  document.getElementById('existingCustomerId').value = '';
+  document.getElementById('selectedCustomerBadge').classList.add('d-none');
+  document.getElementById('customerName').readOnly = false;
+  document.getElementById('customerPhone').readOnly = false;
+  document.getElementById('customerName').value = '';
+  document.getElementById('customerPhone').value = '';
+  document.getElementById('vehiclePickerBtn').classList.add('d-none');
+  document.getElementById('vehicleIdHidden').value = '';
+  _suppressCustomerAutofill = true;       // yeni isim girilebilsin
+  document.getElementById('customerName').focus();
+}
+
+// ── Plaka otomatik arama — yazarken (tıklamaya gerek yok), büyük/küçük ve
+//    boşluk farkı gözetmeden ────────────────────────────────────────────
+function normalizePlate(val) {
+  return (val || '').toUpperCase().replace(/İ/g, 'I').replace(/[\s-]+/g, '');
+}
+
+let _plateTimer = null;
+let _lastPlateQuery = '';
+
+function lookupPlate() {
+  const plate = normalizePlate(document.getElementById('plateInput').value);
+  const hint = document.getElementById('plateLookupHint');
+  // Kullanıcı plakayı değiştirdiyse önceki eşleşmeyi ve bastırmayı sıfırla
+  if (plate !== _lastPlateQuery) {
+    document.getElementById('vehicleIdHidden').value = '';
+    _suppressCustomerAutofill = false;
+  }
+  if (plate.length < 4) { hint.textContent = ''; return; }
+  if (plate === _lastPlateQuery && document.getElementById('vehicleIdHidden').value) return;
+  _lastPlateQuery = plate;
+  hint.textContent = 'Aranıyor…';
+  hint.className = 'form-text small mt-1 text-muted';
+  fetch(`/api/plaka-kontrol?plate=${encodeURIComponent(plate)}`)
+    .then(r => r.json())
+    .then(data => {
+      // Yanıt geldiğinde kullanıcı başka bir şey yazmışsa yoksay
+      if (normalizePlate(document.getElementById('plateInput').value) !== plate) return;
+      if (data.found) {
+        document.getElementById('vehicleIdHidden').value = data.vehicle_id;
+        if (data.brand) document.getElementById('vBrand').value = data.brand;
+        if (data.model) { document.getElementById('vModel').value = data.model; updateModelList(); }
+        if (data.year)  document.getElementById('vYear').value = data.year;
+        if (data.fuel_type) document.getElementById('vFuel').value = data.fuel_type;
+        if (data.customer_name && !_suppressCustomerAutofill) {
+          document.getElementById('customerName').value = data.customer_name;
+          document.getElementById('customerPhone').value = data.customer_phone;
+          document.getElementById('existingCustomerId').value = data.customer_id || '';
+          document.getElementById('customerName').readOnly = true;
+          document.getElementById('customerPhone').readOnly = true;
+          document.getElementById('selectedCustomerName').textContent = `${data.customer_name} – ${data.customer_phone}`;
+          document.getElementById('selectedCustomerBadge').classList.remove('d-none');
+        }
+        if (data.mileage) {
+          document.getElementById('mileageInput').placeholder = `Son: ${data.mileage.toLocaleString('tr-TR')} km`;
+        }
+        hint.textContent = '✓ Kayıtlı araç bulundu, bilgiler dolduruldu.';
+        hint.className = 'form-text small mt-1 text-success fw-semibold';
+      } else {
+        hint.textContent = 'Yeni araç — bilgileri girin.';
+        hint.className = 'form-text small mt-1 text-muted';
+      }
+    })
+    .catch(() => { hint.textContent = ''; });
+}
+
+{% if not work_order %}
+const _plateEl = document.getElementById('plateInput');
+// Yazarken otomatik (debounce) — tıklamaya gerek yok
+_plateEl.addEventListener('input', function() {
+  clearTimeout(_plateTimer);
+  _plateTimer = setTimeout(lookupPlate, 400);
+});
+// Alandan çıkınca da garantiye al
+_plateEl.addEventListener('blur', function() { clearTimeout(_plateTimer); lookupPlate(); });
+{% endif %}
+
+// Fotoğraf önizleme
+function previewPhotos(input) {
+  const preview = document.getElementById('photoPreview');
+  preview.innerHTML = '';
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const div = document.createElement('div');
+      div.innerHTML = `<img src="${e.target.result}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:2px solid #e2e8f0;">`;
+      preview.appendChild(div);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+{% if preselect_vehicle %}
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('vehicleIdHidden').value = '{{ preselect_vehicle.id }}';
+  document.getElementById('customerName').value = '{{ preselect_vehicle.customer.name | replace("'", "\\'") }}';
+  document.getElementById('customerPhone').value = '{{ preselect_vehicle.customer.phone }}';
+  document.getElementById('selectedCustomerName').textContent =
+    '{{ preselect_vehicle.customer.name | replace("'", "\\'") }} – {{ preselect_vehicle.customer.phone }}';
+  document.getElementById('selectedCustomerBadge').classList.remove('d-none');
+  document.getElementById('existingCustomerId').value = '{{ preselect_vehicle.customer.id }}';
+});
+{% endif %}
+
+// Form submit doğrulaması (sunucu da doğrular; bu anlık geri bildirim içindir)
+const PLATE_RE = /^\d{2}[A-Z]{1,3}\d{2,4}$/;          // 34ABC123 gibi
+const NAME_RE  = /^[A-Za-zÇĞİıÖŞÜçğöşü\s.'\-]+$/;     // yalnızca harf
+function fail(e, el, msg) { e.preventDefault(); showFormError(msg); el.focus(); }
+
+document.getElementById('workOrderForm').addEventListener('submit', function(e) {
+  const plateEl = document.getElementById('plateInput');
+  const plate = plateEl.value.trim().toUpperCase().replace(/İ/g,'I').replace(/\s+/g,'');
+  if (!plate)                { return fail(e, plateEl, 'Plaka zorunludur.'); }
+  if (!PLATE_RE.test(plate)) { return fail(e, plateEl, 'Geçerli bir plaka girin (örn: 34ABC123).'); }
+
+  const existingId = document.getElementById('existingCustomerId').value.trim();
+  if (!existingId) {
+    const nameEl  = document.getElementById('customerName');
+    const phoneEl = document.getElementById('customerPhone');
+    const name  = nameEl.value.trim();
+    const phone = phoneEl.value.trim();
+    if (!name)                 { return fail(e, nameEl,  'Müşteri adı soyadı zorunludur.'); }
+    if (!NAME_RE.test(name))   { return fail(e, nameEl,  'Ad Soyad yalnızca harf içerebilir.'); }
+    if (!phone)                { return fail(e, phoneEl, 'Müşteri telefonu zorunludur.'); }
+    const digits = phone.replace(/[\s\-\+\(\)]/g, '');
+    if (!/^\d+$/.test(digits)) { return fail(e, phoneEl, 'Telefon yalnızca rakam içerebilir.'); }
+    if (digits.length < 10 || digits.length > 15) {
+      return fail(e, phoneEl, 'Telefon 10–15 rakam arasında olmalıdır.');
+    }
+  }
+});
+
+function showFormError(msg) {
+  let el = document.getElementById('clientValidationAlert');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'clientValidationAlert';
+    el.className = 'alert alert-danger alert-dismissible mt-2';
+    el.innerHTML = `<button type="button" class="btn-close" onclick="this.parentElement.remove()"></button><span></span>`;
+    document.getElementById('workOrderForm').prepend(el);
+  }
+  el.querySelector('span').textContent = msg;
+  el.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+</script>
+{% endblock %}

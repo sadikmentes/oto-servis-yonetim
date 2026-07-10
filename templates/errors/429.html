@@ -1,0 +1,8 @@
+{% extends "errors/base_error.html" %}
+{% block title %}429 – Çok Fazla İstek{% endblock %}
+{% block content %}
+  <div class="error-icon text-warning"><i class="fas fa-tachometer-alt"></i></div>
+  <div class="error-code">429</div>
+  <h4 class="mt-2">Çok Fazla İstek</h4>
+  <p class="text-muted">Kısa sürede çok fazla istek gönderildi. Lütfen <strong>1 dakika</strong> bekleyip tekrar deneyin.</p>
+{% endblock %}

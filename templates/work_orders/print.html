@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ wo.order_no }} – İş Emri Belgesi</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; color: #1a1a1a; background: white; }
+    .page { max-width: 794px; margin: 0 auto; padding: 24px; }
+
+    /* HEADER */
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1e3a5f; padding-bottom: 16px; margin-bottom: 16px; }
+    .brand-name { font-size: 24px; font-weight: 800; color: #1e3a5f; }
+    .brand-sub { font-size: 11px; color: #666; margin-top: 2px; }
+    .doc-title { text-align: right; }
+    .doc-title h2 { font-size: 20px; font-weight: 800; color: #1e3a5f; text-transform: uppercase; }
+    .doc-no { font-size: 14px; font-weight: 700; color: #2563eb; margin-top: 4px; }
+    .doc-date { font-size: 11px; color: #666; }
+
+    /* STATUS BADGE */
+    .status-badge { display: inline-block; padding: 4px 12px; border-radius: 4px; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .status-waiting { background: #e5e7eb; color: #374151; }
+    .status-in_progress { background: #dbeafe; color: #1d4ed8; }
+    .status-completed { background: #d1fae5; color: #065f46; }
+    .status-delivered { background: #111827; color: white; }
+
+    /* INFO GRID */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .info-box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; }
+    .info-box-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #6b7280; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .info-row { display: flex; gap: 8px; margin-bottom: 4px; }
+    .info-label { font-size: 11px; color: #6b7280; min-width: 90px; }
+    .info-value { font-size: 11px; font-weight: 600; color: #111; }
+    .plate-display { font-family: monospace; font-size: 16px; font-weight: 800; background: #1e293b; color: white; padding: 4px 10px; border-radius: 4px; display: inline-block; margin-bottom: 6px; }
+
+    /* COMPLAINT BOX */
+    .complaint-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+    .complaint-box .label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #92400e; margin-bottom: 4px; }
+    .complaint-box .text { font-size: 12px; color: #1a1a1a; }
+
+    /* TABLES */
+    .section-title { font-size: 13px; font-weight: 700; color: #1e3a5f; border-bottom: 2px solid #e5e7eb; padding-bottom: 6px; margin: 16px 0 8px 0; text-transform: uppercase; letter-spacing: 0.3px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    thead { background: #1e3a5f; color: white; }
+    thead th { padding: 8px 10px; font-size: 11px; font-weight: 600; text-align: left; }
+    tbody tr { border-bottom: 1px solid #f3f4f6; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody td { padding: 8px 10px; font-size: 11px; }
+    tbody tr:nth-child(even) { background: #f9fafb; }
+    .text-right { text-align: right; }
+    .fw-bold { font-weight: 700; }
+
+    /* TOTALS */
+    .totals-grid { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+    .totals-box { width: 260px; }
+    .total-row { display: flex; justify-content: space-between; padding: 5px 10px; font-size: 12px; }
+    .total-row.grand { background: #1e3a5f; color: white; border-radius: 6px; font-weight: 800; font-size: 14px; margin-top: 4px; padding: 8px 10px; }
+    .total-row.subtotal { border-top: 1px solid #e5e7eb; margin-top: 2px; font-weight: 600; }
+
+    /* PAYMENT STATUS */
+    .payment-status { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .pay-box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; text-align: center; }
+    .pay-box .pay-label { font-size: 10px; color: #6b7280; text-transform: uppercase; font-weight: 600; }
+    .pay-box .pay-value { font-size: 16px; font-weight: 800; margin-top: 4px; }
+    .pay-box.paid .pay-value { color: #059669; }
+    .pay-box.remaining .pay-value { color: #dc2626; }
+
+    /* SIGNATURES */
+    .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+    .sig-box { text-align: center; }
+    .sig-line { border-bottom: 1px solid #374151; margin: 40px 0 8px; }
+    .sig-label { font-size: 11px; color: #6b7280; }
+
+    /* FOOTER */
+    .doc-footer { margin-top: 24px; padding-top: 12px; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; font-size: 10px; color: #9ca3af; }
+
+    /* PRINT BUTTON (screen only) */
+    .print-actions { position: fixed; top: 16px; right: 16px; display: flex; gap: 8px; z-index: 100; }
+    .print-actions button, .print-actions a { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; text-decoration: none; }
+    .btn-print { background: #1e3a5f; color: white; }
+    .btn-back { background: #e5e7eb; color: #374151; }
+
+    @media print {
+      .print-actions { display: none !important; }
+      body { font-size: 11px; }
+      .page { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="print-actions">
+  <a href="/is-emirleri/{{ wo.id }}" class="btn-back">← Geri Dön</a>
+  <button class="btn-print" onclick="window.print()">🖨️ Yazdır / PDF Kaydet</button>
+</div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="brand-name">🔧 Menteş Otomotiv</div>
+      <div class="brand-sub">Servis & Bakım Merkezi</div>
+      <div class="brand-sub">📞 +90 545 718 13 33</div>
+      <div class="brand-sub">📍 Kurdali Mah. Hüseyin Okan Merzeci Bulv. No 261/A</div>
+    </div>
+    <div class="doc-title">
+      <h2>İş Emri Belgesi</h2>
+      <div class="doc-no"># {{ wo.order_no }}</div>
+      <div class="doc-date">
+        Tarih: {{ wo.created_at.strftime('%d.%m.%Y') }} &nbsp;|&nbsp;
+        <span class="status-badge status-{{ wo.status }}">{{ wo.status_display }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARAÇ & MÜŞTERİ BİLGİLERİ -->
+  <div class="info-grid">
+    <div class="info-box">
+      <div class="info-box-title">🚗 Araç Bilgileri</div>
+      <div class="plate-display">{{ wo.vehicle.plate }}</div>
+      <div class="info-row"><span class="info-label">Marka / Model</span><span class="info-value">{{ wo.vehicle.brand }} {{ wo.vehicle.model }} {{ wo.vehicle.package or '' }}</span></div>
+      <div class="info-row"><span class="info-label">Yıl</span><span class="info-value">{{ wo.vehicle.year or '–' }}</span></div>
+      <div class="info-row"><span class="info-label">Yakıt</span><span class="info-value">{{ wo.vehicle.fuel_type or '–' }}</span></div>
+      <div class="info-row"><span class="info-label">Renk</span><span class="info-value">{{ wo.vehicle.color or '–' }}</span></div>
+      {% if wo.mileage_in %}<div class="info-row"><span class="info-label">Giriş KM</span><span class="info-value fw-bold">{{ '{:,}'.format(wo.mileage_in).replace(',','.') }} km</span></div>{% endif %}
+      {% if wo.vehicle.oil_type %}<div class="info-row"><span class="info-label">Yağ Tipi</span><span class="info-value">{{ wo.vehicle.oil_type }}</span></div>{% endif %}
+    </div>
+
+    <div class="info-box">
+      <div class="info-box-title">👤 Müşteri Bilgileri</div>
+      <div class="info-row"><span class="info-label">Ad Soyad</span><span class="info-value fw-bold">{{ wo.customer.name }}</span></div>
+      <div class="info-row"><span class="info-label">Telefon</span><span class="info-value">{{ wo.customer.phone }}</span></div>
+      {% if wo.customer.email %}<div class="info-row"><span class="info-label">E-posta</span><span class="info-value">{{ wo.customer.email }}</span></div>{% endif %}
+      {% if wo.customer.address %}<div class="info-row"><span class="info-label">Adres</span><span class="info-value">{{ wo.customer.address }}</span></div>{% endif %}
+      <div class="info-row" style="margin-top:10px;"><span class="info-label">Belge Tarihi</span><span class="info-value fw-bold">{{ wo.created_at.strftime('%d.%m.%Y') }}</span></div>
+    </div>
+  </div>
+
+  <!-- ŞİKAYET -->
+  {% if wo.complaint %}
+  <div class="complaint-box">
+    <div class="label">📋 Müşteri Şikayeti / Talebi</div>
+    <div class="text">{{ wo.complaint }}</div>
+  </div>
+  {% endif %}
+
+  <!-- YAPILAN İŞLEMLER -->
+  {% if wo.operations %}
+  <div class="section-title">🔧 Yapılan İşlemler (İşçilik & Parça)</div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:34px">#</th>
+        <th>İşlem Açıklaması</th>
+        <th style="width:72px;">Tarih</th>
+        <th style="width:88px;" class="text-right">İşçilik Ücreti</th>
+        <th style="width:88px;" class="text-right">Parça Ücreti</th>
+        <th style="width:90px;" class="text-right">Toplam</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for op in wo.operations %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ op.description }}</td>
+        <td>{{ op.created_at.strftime('%d.%m.%Y') }}</td>
+        <td class="text-right">{{ (op.labor_cost or 0) | currency }}</td>
+        <td class="text-right">{{ (op.parts_cost or 0) | currency }}</td>
+        <td class="text-right fw-bold">{{ ((op.labor_cost or 0) + (op.parts_cost or 0)) | currency }}</td>
+      </tr>
+      {% endfor %}
+      <tr style="background:#f0f4ff;font-weight:700;">
+        <td colspan="3" class="text-right">Toplam</td>
+        <td class="text-right">{{ wo.labor_total | currency }}</td>
+        <td class="text-right">{{ wo.operation_parts_total | currency }}</td>
+        <td class="text-right">{{ (wo.labor_total + wo.operation_parts_total) | currency }}</td>
+      </tr>
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- KULLANILAN PARÇALAR -->
+  {% if wo.parts_used %}
+  <div class="section-title">📦 Kullanılan Yedek Parçalar</div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:40px">#</th>
+        <th>Parça Adı</th>
+        <th>Marka / Kategori</th>
+        <th style="width:50px" class="text-right">Adet</th>
+        <th style="width:90px" class="text-right">Birim Fiyat</th>
+        <th style="width:90px" class="text-right">Toplam</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for wp in wo.parts_used %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td class="fw-bold">{{ wp.part.name }}</td>
+        <td>{{ wp.part.brand or '–' }} / {{ wp.part.category or '–' }}</td>
+        <td class="text-right">{{ wp.quantity }} {{ wp.part.unit or 'adet' }}</td>
+        <td class="text-right">{{ wp.unit_price | currency }}</td>
+        <td class="text-right fw-bold">{{ (wp.quantity * wp.unit_price) | currency }}</td>
+      </tr>
+      {% endfor %}
+      <tr style="background:#f0f4ff;font-weight:700;">
+        <td colspan="5" class="text-right">Parça Toplamı</td>
+        <td class="text-right">{{ wo.parts_total | currency }}</td>
+      </tr>
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- TOPLAM HESABI -->
+  <div class="totals-grid">
+    <div class="totals-box">
+      <div class="total-row"><span>İşçilik</span><span>{{ wo.labor_total | currency }}</span></div>
+      <div class="total-row"><span>Yedek Parça</span><span>{{ wo.parts_total | currency }}</span></div>
+      {% if wo.invoice %}
+      <div class="total-row"><span>KDV (%{{ wo.invoice.tax_rate | int }})</span><span>{{ ((wo.invoice.labor_total + wo.invoice.parts_total) * wo.invoice.tax_rate / 100) | currency }}</span></div>
+      {% if wo.invoice.discount > 0 %}
+      <div class="total-row" style="color:#dc2626"><span>İndirim</span><span>-{{ wo.invoice.discount | currency }}</span></div>
+      {% endif %}
+      <div class="total-row grand"><span>GENEL TOPLAM</span><span>{{ wo.invoice.total_amount | currency }}</span></div>
+      {% else %}
+      <div class="total-row grand"><span>ARA TOPLAM</span><span>{{ wo.total_cost | currency }}</span></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ÖDEME DURUMU -->
+  {% if wo.invoice %}
+  <div class="payment-status">
+    <div class="pay-box">
+      <div class="pay-label">Fatura Tutarı</div>
+      <div class="pay-value">{{ wo.invoice.total_amount | currency }}</div>
+    </div>
+    <div class="pay-box paid">
+      <div class="pay-label">Ödenen</div>
+      <div class="pay-value">{{ wo.invoice.paid_amount | currency }}</div>
+    </div>
+    <div class="pay-box remaining">
+      <div class="pay-label">Kalan Borç</div>
+      <div class="pay-value">{{ wo.invoice.remaining | currency }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- İMZA ALANLARI -->
+  <div class="signatures">
+    <div class="sig-box">
+      <div class="sig-line"></div>
+      <div class="sig-label">Müşteri İmzası &nbsp;&nbsp; {{ wo.customer.name }}</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-line"></div>
+      <div class="sig-label">Yetkili İmzası &nbsp;&nbsp; Menteş Otomotiv</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="doc-footer">
+    <span>Menteş Otomotiv Servis Yönetim Sistemi</span>
+    <span>Belge No: {{ wo.order_no }} &nbsp;|&nbsp; {{ wo.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+  </div>
+</div>
+
+</body>
+</html>

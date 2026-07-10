@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Etiket – {{ vehicle.plate }}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { background: #e5e7eb; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .label-card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+      width: 340px;
+      overflow: hidden;
+    }
+    .label-header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+      color: white;
+      padding: 0.9rem 1.2rem 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .label-brand { font-size: 1rem; font-weight: 800; letter-spacing: -0.3px; }
+    .label-brand small { display: block; font-size: 0.65rem; opacity: 0.8; font-weight: 400; letter-spacing: 0; }
+    .label-body { padding: 1rem 1.2rem; display: flex; gap: 1rem; align-items: center; }
+    .qr-wrapper {
+      background: white;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 6px;
+      flex-shrink: 0;
+    }
+    .qr-wrapper img { display: block; width: 110px; height: 110px; }
+    .vehicle-info { flex: 1; }
+    .plate-display {
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: 2.5px;
+      color: #1e3a5f;
+      background: #f0f4ff;
+      border: 2px solid #1e3a5f;
+      border-radius: 6px;
+      padding: 0.25rem 0.6rem;
+      display: inline-block;
+      margin-bottom: 0.5rem;
+    }
+    .veh-line { font-size: 0.82rem; color: #444; margin-bottom: 0.15rem; }
+    .veh-line strong { color: #1e3a5f; }
+    .label-footer {
+      background: #f8faff;
+      border-top: 1px solid #e8eef8;
+      padding: 0.6rem 1.2rem;
+      text-align: center;
+    }
+    .scan-hint { font-size: 0.7rem; color: #666; display: flex; align-items: center; justify-content: center; gap: 0.35rem; }
+    .label-url { font-size: 0.62rem; color: #999; margin-top: 0.2rem; word-break: break-all; }
+
+    /* Yazdırma stilleri */
+    @media print {
+      body { background: white; }
+      .no-print { display: none !important; }
+      .label-card {
+        box-shadow: none;
+        border: 1px solid #ccc;
+        page-break-inside: avoid;
+      }
+      .print-grid { display: grid !important; grid-template-columns: repeat(2, 340px); gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Araç araç bar -->
+<div class="no-print bg-white border-bottom py-2 px-3 d-flex align-items-center justify-content-between">
+  <a href="{{ url_for('vehicles.detail', id=vehicle.id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i> Geri
+  </a>
+  <span class="fw-bold text-muted small">QR Etiket – {{ vehicle.plate }}</span>
+  <button onclick="window.print()" class="btn btn-sm btn-primary">
+    <i class="fas fa-print me-1"></i> Yazdır
+  </button>
+</div>
+
+<div class="d-flex flex-column align-items-center justify-content-center" style="min-height:90vh; padding:2rem 1rem;">
+
+  <!-- Tek etiket önizlemesi -->
+  <div class="label-card mb-4">
+    <div class="label-header">
+      <div class="label-brand">
+        <i class="fas fa-car-side me-1"></i>Menteş Otomotiv
+        <small>mentesotomotiv.com</small>
+      </div>
+      <div style="font-size:0.7rem; opacity:0.7; text-align:right;">
+        Servis<br>Geçmişi
+      </div>
+    </div>
+    <div class="label-body">
+      <div class="qr-wrapper">
+        <img src="{{ url_for('vehicles.qr_image', id=vehicle.id) }}" alt="QR Kod">
+      </div>
+      <div class="vehicle-info">
+        <div class="plate-display">{{ vehicle.plate }}</div>
+        <div class="veh-line"><strong>{{ vehicle.brand }} {{ vehicle.model }}</strong></div>
+        {% if vehicle.year %}<div class="veh-line">{{ vehicle.year }} Model</div>{% endif %}
+        {% if vehicle.color %}<div class="veh-line">{{ vehicle.color }}</div>{% endif %}
+        {% if vehicle.fuel_type %}<div class="veh-line">{{ vehicle.fuel_type }}{% if vehicle.turbo %} · Turbo{% endif %}</div>{% endif %}
+        {% if vehicle.mileage %}<div class="veh-line"><i class="fas fa-tachometer-alt me-1 text-muted"></i>{{ '{:,}'.format(vehicle.mileage).replace(',','.') }} km</div>{% endif %}
+      </div>
+    </div>
+    <div class="label-footer">
+      <div class="scan-hint">
+        <i class="fas fa-qrcode text-primary"></i>
+        Kodu okutun, servis geçmişini görün
+      </div>
+      <div class="label-url">{{ base_url }}/arac/{{ vehicle.qr_token }}</div>
+    </div>
+  </div>
+
+  <!-- Çoklu yazdırma seçeneği -->
+  <div class="no-print d-flex gap-2 flex-wrap justify-content-center mb-3">
+    <a href="{{ url_for('vehicles.qr_image', id=vehicle.id) }}" download="qr_{{ vehicle.plate }}.png"
+       class="btn btn-outline-primary btn-sm">
+      <i class="fas fa-download me-1"></i> QR PNG İndir
+    </a>
+    <button onclick="window.print()" class="btn btn-primary btn-sm">
+      <i class="fas fa-print me-1"></i> Yazdır / PDF Kaydet
+    </button>
+  </div>
+
+  <div class="no-print text-center text-muted" style="font-size:0.78rem; max-width:340px;">
+    <i class="fas fa-info-circle me-1"></i>
+    QR kodu araca yapıştırın. Müşteri kodu okuttuğunda tüm servis geçmişini görebilir.
+  </div>
+</div>
+
+</body>
+</html>

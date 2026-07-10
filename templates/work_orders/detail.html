@@ -1,0 +1,868 @@
+{% extends "base.html" %}
+{% block title %}{{ wo.order_no }} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('work_orders.list') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <div>
+      <h4 class="page-title mb-0">
+        <code>{{ wo.order_no }}</code>
+        <span class="badge bg-{{ wo.status_color }} ms-2 fs-6">{{ wo.status_display }}</span>
+        {% if wo.is_overdue %}<span class="badge bg-danger ms-1"><i class="fas fa-clock me-1"></i>Gecikmiş</span>{% endif %}
+      </h4>
+      <p class="text-muted mb-0 small">Açılış: {{ wo.created_at | tr_datetime }}{% if wo.receptionist %} · {{ wo.receptionist.name }}{% endif %}</p>
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if current_user.role in ('admin','receptionist') %}
+    <a href="{{ url_for('work_orders.edit', id=wo.id) }}" class="btn btn-outline-secondary btn-sm">
+      <i class="fas fa-pen me-1"></i>Düzenle
+    </a>
+    {% if not wo.invoice %}
+    <a href="{{ url_for('finance.create_invoice', wo_id=wo.id) }}" class="btn btn-success btn-sm">
+      <i class="fas fa-file-invoice me-1"></i>Fatura Oluştur
+    </a>
+    {% else %}
+    <a href="{{ url_for('finance.invoice_detail', id=wo.invoice.id) }}" class="btn btn-outline-success btn-sm">
+      <i class="fas fa-file-invoice me-1"></i>Fatura
+    </a>
+    {% endif %}
+    {% endif %}
+    <a href="{{ url_for('work_orders.print_doc', id=wo.id) }}" target="_blank" class="btn btn-success btn-sm">
+      <i class="fas fa-file-pdf me-1"></i>Belge / PDF
+    </a>
+    <button class="btn btn-dark btn-sm" data-bs-toggle="modal" data-bs-target="#qrModal">
+      <i class="fas fa-qrcode me-1"></i>QR Kod
+    </button>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal fade" id="qrModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:16px;overflow:hidden;">
+      <div class="modal-header text-white border-0" style="background:linear-gradient(135deg,#1e3a5f,#2563eb);">
+        <h5 class="modal-title fw-bold"><i class="fas fa-qrcode me-2"></i>Araç QR Kodu — {{ wo.vehicle.plate }}</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <img src="{{ url_for('vehicles.qr_image', id=wo.vehicle.id) }}"
+             alt="QR Kod" style="width:200px;height:200px;border-radius:12px;border:3px solid #e2e8f0;">
+        <div class="mt-3 fw-semibold">{{ wo.vehicle.brand }} {{ wo.vehicle.model }} — {{ wo.vehicle.plate }}</div>
+        <div class="small text-muted mt-1">Okutunca tüm servis geçmişi açılır</div>
+      </div>
+      <div class="modal-footer border-0 justify-content-center gap-2 pt-0">
+        <a href="{{ url_for('vehicles.qr_image', id=wo.vehicle.id) }}" download="qr_{{ wo.vehicle.plate }}.png"
+           class="btn btn-outline-secondary"><i class="fas fa-download me-1"></i>PNG İndir</a>
+        <a href="{{ url_for('vehicles.qr_label', id=wo.vehicle.id) }}" target="_blank"
+           class="btn btn-dark"><i class="fas fa-print me-1"></i>Etiket Yazdır</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- SOL KOLON -->
+  <div class="col-lg-4">
+
+    <!-- Araç Bilgisi -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-car me-2 text-primary"></i>Araç</h6></div>
+      <div class="card-body">
+        <div class="mb-2">
+          <a href="{{ url_for('vehicles.detail', id=wo.vehicle.id) }}" class="text-decoration-none">
+            <span class="plate-badge d-inline-block">{{ wo.vehicle.plate }}</span>
+          </a>
+        </div>
+        <div class="fw-semibold">{{ wo.vehicle.brand }} {{ wo.vehicle.model }} {{ wo.vehicle.package or '' }}</div>
+        <div class="small text-muted mb-2">
+          {{ wo.vehicle.year or '' }}
+          {% if wo.vehicle.fuel_type %} · {{ wo.vehicle.fuel_type }}{% endif %}
+          {% if wo.vehicle.transmission %} · {{ wo.vehicle.transmission }}{% endif %}
+          {% if wo.vehicle.engine_cc %} · {{ wo.vehicle.engine_cc }}cc{% endif %}
+          {% if wo.vehicle.turbo %} · <span class="badge bg-danger badge-sm">TURBO</span>{% endif %}
+        </div>
+        {% if wo.mileage_in %}
+        <div class="small"><i class="fas fa-tachometer-alt me-1 text-muted"></i><strong>{{ '{:,}'.format(wo.mileage_in).replace(',','.') }} km</strong> (girişte)</div>
+        {% endif %}
+        {% if wo.vehicle.oil_type %}
+        <div class="small mt-1"><i class="fas fa-oil-can me-1 text-warning"></i>Yağ: {{ wo.vehicle.oil_type }}{% if wo.vehicle.oil_brand %} – {{ wo.vehicle.oil_brand }}{% endif %}</div>
+        {% endif %}
+        {% if wo.vehicle.tire_size %}
+        <div class="small"><i class="fas fa-circle me-1 text-muted"></i>Lastik: {{ wo.vehicle.tire_size }}</div>
+        {% endif %}
+        <hr class="my-2">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <a href="{{ url_for('customers.detail', id=wo.customer.id) }}" class="fw-semibold text-decoration-none">
+              <i class="fas fa-user me-1 text-muted"></i>{{ wo.customer.name }}
+            </a>
+            <div class="small text-muted">{{ wo.customer.phone }}</div>
+          </div>
+          <a href="https://wa.me/90{{ wo.customer.phone | replace('0','',1) | replace(' ','') | replace('-','') }}" target="_blank" class="btn btn-sm btn-success">
+            <i class="fab fa-whatsapp"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Usta Ata -->
+    {% if current_user.role in ('admin','receptionist') %}
+    <div class="card shadow-sm mb-3 d-print-none">
+      <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-hard-hat me-2 text-info"></i>Usta Ataması</h6></div>
+      <div class="card-body py-2">
+        {% if wo.technician %}
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <div class="customer-avatar bg-primary" style="width:32px;height:32px;font-size:0.8rem">{{ wo.technician.name[0] }}</div>
+          <div class="fw-semibold small">{{ wo.technician.name }}</div>
+        </div>
+        {% else %}
+        <div class="text-muted small mb-2"><i class="fas fa-user-slash me-1"></i>Usta atanmamış</div>
+        {% endif %}
+        <form method="post" action="{{ url_for('work_orders.edit', id=wo.id) }}">
+          <input type="hidden" name="complaint" value="{{ wo.complaint or '' }}">
+          <input type="hidden" name="notes" value="{{ wo.notes or '' }}">
+          <input type="hidden" name="mileage_in" value="{{ wo.mileage_in or '' }}">
+          <input type="hidden" name="estimated_delivery" value="{{ wo.estimated_delivery.strftime('%Y-%m-%dT%H:%M') if wo.estimated_delivery else '' }}">
+          <select name="technician_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">Usta seç...</option>
+            {% for t in technicians %}
+            <option value="{{ t.id }}" {% if wo.technician_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- HATIRLATMA EKLE -->
+    {% if current_user.role in ('admin','receptionist','technician') %}
+    <div class="card shadow-sm mb-3 d-print-none border-warning">
+      <div class="card-header bg-warning bg-opacity-10 d-flex justify-content-between align-items-center collapsed"
+           role="button" data-bs-toggle="collapse" data-bs-target="#reminderCollapse"
+           aria-expanded="false" aria-controls="reminderCollapse" style="cursor:pointer;">
+        <h6 class="fw-bold mb-0 text-warning"><i class="fas fa-bell me-2"></i>Hatırlatma Ekle</h6>
+        <i class="fas fa-chevron-down toggle-chevron text-warning"></i>
+      </div>
+      <div class="collapse" id="reminderCollapse">
+      <div class="card-body py-2">
+        <form method="post" action="{{ url_for('reminders.new') }}" class="row g-2">
+          <input type="hidden" name="vehicle_id" value="{{ wo.vehicle.id }}">
+          <input type="hidden" name="work_order_id" value="{{ wo.id }}">
+          <div class="col-12">
+            <label class="form-label small fw-semibold mb-1">Servis Türü</label>
+            <input type="text" name="service_type" class="form-control form-control-sm" list="reminderTypes" required
+                   autocomplete="off" placeholder="Yağ Bakımı, Lastik...">
+            <datalist id="reminderTypes">
+              <option value="Yağ Bakımı">
+              <option value="Lastik Değişimi">
+              <option value="Periyodik Bakım">
+              <option value="Genel Bakım">
+              <option value="Akü Kontrolü">
+              <option value="Fren Kontrolü">
+              <option value="Triger Değişimi">
+              <option value="Klima Bakımı">
+              <option value="Egzoz Muayene">
+            </datalist>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold mb-1">Süre Sonra Hatırlat</label>
+            <select name="duration_days" class="form-select form-select-sm">
+              <option value="30">1 ay sonra</option>
+              <option value="60">2 ay sonra</option>
+              <option value="90">3 ay sonra</option>
+              <option value="180" selected>6 ay sonra</option>
+              <option value="270">9 ay sonra</option>
+              <option value="365">1 yıl sonra</option>
+              <option value="730">2 yıl sonra</option>
+              <option value="0">— Özel tarih gir —</option>
+            </select>
+          </div>
+          <div class="col-12 d-none" id="customDateBox">
+            <label class="form-label small fw-semibold mb-1">Tarih</label>
+            <input type="date" name="due_date" class="form-control form-control-sm">
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-warning btn-sm w-100">
+              <i class="fas fa-plus me-1"></i>Hatırlatma Oluştur
+            </button>
+          </div>
+        </form>
+      </div>
+      </div><!-- /#reminderCollapse -->
+    </div>
+    <script>
+      (function(){
+        const sel = document.querySelector('select[name="duration_days"]');
+        const box = document.getElementById('customDateBox');
+        if (sel && box) sel.addEventListener('change', () => {
+          if (sel.value === '0') box.classList.remove('d-none');
+          else box.classList.add('d-none');
+        });
+      })();
+    </script>
+    {% endif %}
+
+    <!-- Maliyet (admin/resepsiyon) -->
+    {% if current_user.role in ('admin','receptionist') %}
+    <div class="card shadow-sm mb-3 border-success">
+      <div class="card-header bg-success bg-opacity-10">
+        <h6 class="fw-bold mb-0 text-success"><i class="fas fa-calculator me-2"></i>Maliyet Özeti</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-1 small">
+          <span class="text-muted">İşçilik ({{ wo.operations|length }} kalem)</span>
+          <span class="fw-semibold">{{ wo.labor_total | currency }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Parça ({{ wo.parts_used|length }} kalem)</span>
+          <span class="fw-semibold">{{ wo.parts_total | currency }}</span>
+        </div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between fw-bold">
+          <span>Genel Toplam</span>
+          <span class="text-success fs-5">{{ wo.total_cost | currency }}</span>
+        </div>
+        {% if wo.invoice %}
+        <hr class="my-2">
+        <div class="d-flex justify-content-between small">
+          <span class="text-muted">Fatura Durumu</span>
+          <span class="badge bg-{{ wo.invoice.status_color }}">{{ wo.invoice.status_display }}</span>
+        </div>
+        {% if wo.invoice.remaining > 0 %}
+        <div class="d-flex justify-content-between small mt-1">
+          <span class="text-muted">Kalan Borç</span>
+          <span class="text-danger fw-bold">{{ wo.invoice.remaining | currency }}</span>
+        </div>
+        {% endif %}
+        {% else %}
+        {# ── Tahsilat (fatura kesilmeden önce avans / parçalı ödeme) ── #}
+        <hr class="my-2">
+
+        {# Durum etiketi + ilerleme çubuğu #}
+        {% set paid_pct = (wo.total_paid / wo.total_cost * 100) if wo.total_cost > 0 else 0 %}
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="small fw-semibold text-muted"><i class="fas fa-hand-holding-usd me-1"></i>Tahsilat</span>
+          <span class="badge bg-{{ wo.payment_status_color }}">{{ wo.payment_status_display }}</span>
+        </div>
+        <div class="progress mb-3" style="height:6px;" title="%{{ paid_pct | round(0) }} tahsil edildi">
+          <div class="progress-bar bg-success" style="width: {{ [paid_pct, 100] | min }}%"></div>
+        </div>
+
+        {# Alınan / Kalan — iki net kutu #}
+        <div class="row g-2 text-center mb-2">
+          <div class="col-6">
+            <div class="rounded py-2 bg-success bg-opacity-10">
+              <div class="text-muted" style="font-size:.75rem">Alınan</div>
+              <div class="fw-bold text-success">{{ wo.total_paid | currency }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="rounded py-2 {% if wo.balance_due > 0 %}bg-danger bg-opacity-10{% else %}bg-success bg-opacity-10{% endif %}">
+              <div class="text-muted" style="font-size:.75rem">Kalan</div>
+              <div class="fw-bold {% if wo.balance_due > 0 %}text-danger{% else %}text-success{% endif %}">{{ wo.balance_due | currency }}</div>
+            </div>
+          </div>
+        </div>
+
+        {# İşçilik / Parça kırılımı (kompakt) #}
+        <div class="d-flex justify-content-between small text-muted">
+          <span><i class="fas fa-wrench me-1 text-success"></i>İşçilik</span>
+          <span>{{ wo.labor_paid | currency }} <span class="opacity-50">/ {{ wo.labor_total | currency }}</span></span>
+        </div>
+        <div class="d-flex justify-content-between small text-muted mt-1">
+          <span><i class="fas fa-cog me-1 text-warning"></i>Parça</span>
+          <span>{{ wo.parts_paid | currency }} <span class="opacity-50">/ {{ wo.parts_total | currency }}</span></span>
+        </div>
+
+        {# Ödeme geçmişi — açılır/kapanır #}
+        {% if wo.payments %}
+        <div class="mt-2 d-print-none">
+          <button class="btn btn-link btn-sm text-decoration-none p-0 text-muted" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#paymentHistory">
+            <i class="fas fa-clock-rotate-left me-1"></i>Ödeme geçmişi ({{ wo.payments | length }})
+            <i class="fas fa-chevron-down ms-1" style="font-size:.7em"></i>
+          </button>
+          <div class="collapse" id="paymentHistory">
+            <ul class="list-unstyled small mt-1 mb-0">
+              {% for p in wo.payments %}
+              <li class="d-flex justify-content-between align-items-start border-top py-1">
+                <span>
+                  <span class="fw-semibold text-success">{{ p.amount | currency }}</span>
+                  <span class="badge bg-{% if (p.category or 'labor') == 'parts' %}warning text-dark{% else %}info{% endif %} ms-1">{{ p.category_display }}</span>
+                  <span class="text-muted d-block" style="font-size:.8em">{{ p.method_display }} · {{ p.created_at | tr_date }}{% if p.notes %} · {{ p.notes }}{% endif %}</span>
+                </span>
+                <form method="post" action="{{ url_for('work_orders.delete_payment', id=wo.id, pay_id=p.id) }}"
+                      onsubmit="return confirm('Bu ödeme kaydını silmek istiyor musunuz?')">
+                  <button class="btn btn-sm btn-link text-danger p-0 ms-2" title="Sil"><i class="fas fa-times"></i></button>
+                </form>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        {# Ödeme alma formu — açılır/kapanır (varsayılan gizli) #}
+        <div class="d-print-none mt-2">
+          <button class="btn btn-success btn-sm w-100" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#addPaymentForm" aria-expanded="false">
+            <i class="fas fa-plus me-1"></i>Ödeme Al
+          </button>
+          <div class="collapse mt-2" id="addPaymentForm">
+            <form method="post" action="{{ url_for('work_orders.add_payment', id=wo.id) }}"
+                  onsubmit="return normalizePayAmount(this)">
+              <div class="input-group input-group-sm mb-2">
+                <span class="input-group-text">₺</span>
+                <input type="text" name="amount" class="form-control" placeholder="Alınan tutar"
+                       inputmode="decimal" autocomplete="off" maxlength="13"
+                       oninput="formatPayAmount(this)" required>
+              </div>
+              <select name="category" class="form-select form-select-sm mb-2" title="Tahsilat türü">
+                <option value="labor">İşçilik için{% if wo.labor_due > 0 %} (kalan {{ wo.labor_due | currency }}){% endif %}</option>
+                <option value="parts">Parça için{% if wo.parts_due > 0 %} (kalan {{ wo.parts_due | currency }}){% endif %}</option>
+              </select>
+              <select name="method" class="form-select form-select-sm mb-2">
+                <option value="cash">Nakit</option>
+                <option value="card">Kart</option>
+                <option value="transfer">Havale/EFT</option>
+              </select>
+              <input type="text" name="notes" class="form-control form-control-sm mb-2" placeholder="Not (opsiyonel)">
+              <button type="submit" class="btn btn-success btn-sm w-100">
+                <i class="fas fa-check me-1"></i>Kaydet
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- SAĞ KOLON -->
+  <div class="col-lg-8">
+
+    <!-- Şikayet & Notlar -->
+    {% if wo.complaint or wo.notes or wo.estimated_delivery %}
+    <div class="card shadow-sm mb-3 border-warning">
+      <div class="card-header bg-warning bg-opacity-10">
+        <h6 class="fw-bold mb-0 text-warning"><i class="fas fa-comment-dots me-2"></i>Şikayet & Notlar</h6>
+      </div>
+      <div class="card-body py-2">
+        {% if wo.complaint %}
+        <div class="mb-2">
+          <span class="small text-muted d-block fw-semibold mb-1">Müşteri Şikayeti:</span>
+          <p class="mb-0">{{ wo.complaint }}</p>
+        </div>
+        {% endif %}
+        {% if wo.notes %}
+        <div class="{% if wo.complaint %}border-top pt-2{% endif %}">
+          <span class="small text-muted fw-semibold d-block mb-1">İç Not:</span>
+          <p class="mb-0 text-muted small">{{ wo.notes }}</p>
+        </div>
+        {% endif %}
+        {% if wo.estimated_delivery %}
+        <div class="mt-2 pt-2 border-top small">
+          <i class="fas fa-calendar-check me-1 text-primary"></i>
+          Tahmini Teslim: <strong class="{% if wo.is_overdue %}text-danger{% else %}text-primary{% endif %}">{{ wo.estimated_delivery | tr_datetime }}</strong>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- YAPILAN İŞLEMLER -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="fas fa-wrench me-2 text-primary"></i>Yapılan İşlemler</h6>
+        <div class="d-flex align-items-center gap-2">
+          {% if current_user.role in ('admin','receptionist') %}
+          <span class="text-success fw-bold small" title="İşçilik (ciroya eklenir)">
+            <i class="fas fa-wrench me-1"></i>{{ wo.labor_total | currency }}
+          </span>
+          {% if wo.operation_parts_total > 0 %}
+          <span class="text-warning fw-semibold small" title="İşleme bağlı parça">
+            <i class="fas fa-cog me-1"></i>{{ wo.operation_parts_total | currency }}
+          </span>
+          {% endif %}
+          {% endif %}
+          <span class="badge bg-primary">{{ wo.operations | length }}</span>
+        </div>
+      </div>
+      <!-- Mevcut işlemler -->
+      <div class="list-group list-group-flush">
+        {% for op in wo.operations %}
+        <div class="list-group-item d-flex align-items-start gap-2 py-2">
+          {% if current_user.role in ('admin','receptionist') %}
+          <div class="d-flex flex-column gap-1 d-print-none">
+            <form method="post" action="{{ url_for('work_orders.move_operation', id=wo.id, op_id=op.id) }}">
+              <input type="hidden" name="direction" value="up">
+              <button class="btn btn-sm btn-light border py-0 px-1" title="Yukarı taşı"{% if loop.first %} disabled{% endif %}><i class="fas fa-chevron-up"></i></button>
+            </form>
+            <form method="post" action="{{ url_for('work_orders.move_operation', id=wo.id, op_id=op.id) }}">
+              <input type="hidden" name="direction" value="down">
+              <button class="btn btn-sm btn-light border py-0 px-1" title="Aşağı taşı"{% if loop.last %} disabled{% endif %}><i class="fas fa-chevron-down"></i></button>
+            </form>
+          </div>
+          {% endif %}
+          <div class="mt-1 text-success"><i class="fas fa-check-circle"></i></div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{{ op.description }}</div>
+            <div class="small text-muted">
+              <i class="fas fa-user me-1"></i>{{ op.created_by.name if op.created_by else '–' }} · {{ op.created_at | tr_datetime }}
+            </div>
+          </div>
+          {% if current_user.role in ('admin','receptionist') %}
+          <div class="text-end text-nowrap small">
+            <div class="text-success fw-bold" title="İşçilik">
+              <i class="fas fa-wrench me-1"></i>{{ op.labor_cost | currency }}
+            </div>
+            {% if op.parts_cost and op.parts_cost > 0 %}
+            <div class="text-warning fw-semibold" title="Parça">
+              <i class="fas fa-cog me-1"></i>{{ op.parts_cost | currency }}
+            </div>
+            {% endif %}
+          </div>
+          <div class="d-flex flex-column gap-1 d-print-none">
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1 btn-edit-op" title="Düzenle"
+                    data-action="{{ url_for('work_orders.edit_operation', id=wo.id, op_id=op.id) }}"
+                    data-desc="{{ op.description }}"
+                    data-labor="{{ op.labor_cost or 0 }}"
+                    data-parts="{{ op.parts_cost or 0 }}">
+              <i class="fas fa-pen"></i>
+            </button>
+            <form method="post" action="{{ url_for('work_orders.delete_operation', id=wo.id, op_id=op.id) }}"
+                  onsubmit="return confirm('Bu işlemi silmek istediğinizden emin misiniz?')">
+              <button class="btn btn-sm btn-outline-danger py-0 px-1"><i class="fas fa-times"></i></button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="list-group-item text-center text-muted py-3 small">
+          <i class="fas fa-wrench fa-lg mb-1 d-block opacity-25"></i>Henüz işlem eklenmedi
+        </div>
+        {% endfor %}
+      </div>
+      <!-- İşlem Ekleme -->
+      <div class="card-footer bg-light d-print-none">
+        <form method="post" action="{{ url_for('work_orders.add_operation', id=wo.id) }}">
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <select id="commonServiceSelect" class="form-select form-select-sm" onchange="fillService(this.value)">
+                <option value="">— Hızlı seçim (sık yapılan işlemler) —</option>
+                {% for s in COMMON_SERVICES %}
+                <option value="{{ s }}">{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <input type="text" name="description" id="operationDesc" class="form-control mb-2"
+                     placeholder="Yapılan işlem açıklaması..." required>
+              {% if current_user.role in ('admin','receptionist') %}
+              <div class="d-flex gap-3 align-items-end flex-wrap mt-1">
+                <!-- İşçilik -->
+                <div>
+                  <label class="form-label small fw-semibold text-success mb-1">
+                    <i class="fas fa-wrench me-1"></i>İşçilik Ücreti (TL)
+                  </label>
+                  <input type="text" name="labor_cost" id="opLaborInput"
+                         class="form-control text-end"
+                         placeholder="0,00" inputmode="decimal" maxlength="9"
+                         style="width:150px;"
+                         oninput="limitMoney(this); updateOpTotal()">
+                </div>
+                <!-- Parça -->
+                <div>
+                  <label class="form-label small fw-semibold text-warning mb-1">
+                    <i class="fas fa-cog me-1"></i>Parça Ücreti (TL)
+                  </label>
+                  <input type="text" name="parts_cost" id="opPartsInput"
+                         class="form-control text-end"
+                         placeholder="0,00" inputmode="decimal" maxlength="9"
+                         style="width:150px;"
+                         oninput="limitMoney(this); updateOpTotal()">
+                </div>
+                <!-- Toplam -->
+                <div>
+                  <label class="form-label small fw-semibold text-primary mb-1">
+                    <i class="fas fa-equals me-1"></i>Toplam (TL)
+                  </label>
+                  <input type="text" id="opTotalDisplay"
+                         class="form-control text-end fw-bold text-primary bg-light"
+                         value="0,00" readonly tabindex="-1"
+                         style="width:150px;">
+                </div>
+                <!-- Buton -->
+                <div>
+                  <button type="submit" class="btn btn-primary px-4">
+                    <i class="fas fa-plus me-1"></i>Ekle
+                  </button>
+                </div>
+              </div>
+              {% else %}
+              <div class="text-end">
+                <button type="submit" class="btn btn-primary btn-sm">
+                  <i class="fas fa-plus me-1"></i>İşlemi Ekle
+                </button>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- KULLANILAN PARÇALAR -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="fas fa-boxes-stacked me-2 text-warning"></i>Kullanılan Parçalar</h6>
+        <div class="d-flex align-items-center gap-2">
+          {% if current_user.role in ('admin','receptionist') %}
+          <span class="text-warning fw-bold small">{{ wo.parts_total | currency }}</span>
+          {% endif %}
+          <span class="badge bg-warning text-dark">{{ wo.parts_used | length }}</span>
+        </div>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for wp in wo.parts_used %}
+        <div class="list-group-item d-flex align-items-center gap-3 py-2">
+          <div class="text-warning"><i class="fas fa-cog"></i></div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold small">{{ wp.part.name }}</div>
+            <div class="text-muted" style="font-size:0.75rem">
+              <span class="badge bg-light text-dark border me-1">{{ wp.part.category or 'Diğer' }}</span>
+              {% if wp.part.brand %}{{ wp.part.brand }} · {% endif %}
+              Miktar: <strong>{{ wp.quantity }} {{ wp.part.unit or 'adet' }}</strong>
+              {% if current_user.role in ('admin','receptionist') %} · Birim: {{ wp.unit_price | currency }}{% endif %}
+            </div>
+          </div>
+          {% if current_user.role in ('admin','receptionist') %}
+          <div class="text-warning fw-bold text-nowrap small">{{ (wp.quantity * wp.unit_price) | currency }}</div>
+          <form method="post" action="{{ url_for('work_orders.delete_part', id=wo.id, wop_id=wp.id) }}"
+                onsubmit="return confirm('Parçayı kaldırmak istediğinizden emin misiniz? Stok iade edilecektir.')">
+            <button class="btn btn-sm btn-outline-danger py-0 px-1 d-print-none"><i class="fas fa-times"></i></button>
+          </form>
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="list-group-item text-center text-muted py-3 small">
+          <i class="fas fa-box-open fa-lg mb-1 d-block opacity-25"></i>Henüz parça kullanılmadı
+        </div>
+        {% endfor %}
+      </div>
+      <!-- Parça Ekleme -->
+      <div class="card-footer bg-light d-print-none">
+        <form method="post" action="{{ url_for('work_orders.add_part', id=wo.id) }}" class="row g-2">
+          <div class="col-md-6">
+            <input type="text" id="partSearch" class="form-control form-control-sm" placeholder="Parça adı, barkod, OEM ile ara...">
+            <div id="partResults" class="dropdown-results shadow rounded border mt-1 d-none"></div>
+            <input type="hidden" name="part_id" id="selectedPartId">
+          </div>
+          <div class="col-md-3">
+            <div class="input-group input-group-sm">
+              <input type="number" name="quantity" id="partQty" class="form-control" value="1" min="1">
+              <span class="input-group-text" id="partUnit">adet</span>
+            </div>
+            <div class="form-text small" id="partStock"></div>
+          </div>
+          <div class="col-md-3">
+            <button type="submit" class="btn btn-warning btn-sm w-100 text-dark fw-bold">
+              <i class="fas fa-plus me-1"></i>Parça Ekle
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- FOTOĞRAFLAR -->
+    <div class="card shadow-sm mb-3 d-print-none">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center collapsed"
+           role="button" data-bs-toggle="collapse" data-bs-target="#photosCollapse"
+           aria-expanded="false" aria-controls="photosCollapse" style="cursor:pointer;">
+        <h6 class="fw-bold mb-0"><i class="fas fa-images me-2 text-success"></i>Fotoğraflar ({{ wo.photos | length }})</h6>
+        <i class="fas fa-chevron-down toggle-chevron text-muted"></i>
+      </div>
+      <div class="collapse" id="photosCollapse">
+      <!-- Yükleme formu -->
+      <div class="card-body border-bottom bg-light py-2">
+        <form method="post" action="{{ url_for('work_orders.photo_upload', id=wo.id) }}" enctype="multipart/form-data" class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <input type="file" name="photo" class="form-control form-control-sm" accept="image/*" multiple required>
+          </div>
+          <div class="col-md-3">
+            <select name="photo_type" class="form-select form-select-sm">
+              <option value="before">Öncesi</option>
+              <option value="after">Sonrası</option>
+              <option value="damage">Hasar / Arıza</option>
+              <option value="general">Genel</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <input type="text" name="caption" class="form-control form-control-sm" placeholder="Açıklama (opsiyonel)">
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-success btn-sm w-100"><i class="fas fa-upload me-1"></i>Yükle</button>
+          </div>
+        </form>
+      </div>
+      <!-- Galeri -->
+      <div class="card-body">
+        {% if wo.photos %}
+        <div class="row g-2">
+          {% for photo in wo.photos %}
+          <div class="col-6 col-md-3">
+            <div class="photo-card position-relative">
+              <a href="/static/uploads/workorders/{{ wo.id }}/{{ photo.filename }}" target="_blank">
+                <img src="/static/uploads/workorders/{{ wo.id }}/{{ photo.filename }}"
+                     class="img-fluid rounded" style="width:100%;height:100px;object-fit:cover;border:2px solid #e2e8f0;">
+              </a>
+              <div class="photo-overlay">
+                <span class="badge bg-{% if photo.photo_type == 'before' %}warning{% elif photo.photo_type == 'after' %}success{% elif photo.photo_type == 'damage' %}danger{% else %}secondary{% endif %} badge-sm">
+                  {{ {'before':'Önce','after':'Sonra','damage':'Hasar','general':'Genel'}.get(photo.photo_type, photo.photo_type) }}
+                </span>
+              </div>
+              {% if photo.caption %}<div class="small text-muted text-truncate mt-1" style="font-size:0.7rem">{{ photo.caption }}</div>{% endif %}
+              <form method="post" action="{{ url_for('work_orders.photo_delete', id=wo.id, photo_id=photo.id) }}"
+                    onsubmit="return confirm('Fotoğrafı silmek istediğinizden emin misiniz?')"
+                    class="position-absolute top-0 end-0 m-1">
+                <button class="btn btn-danger btn-sm py-0 px-1" style="font-size:0.65rem"><i class="fas fa-times"></i></button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-2 small">
+          <i class="fas fa-camera fa-lg mb-1 d-block opacity-25"></i>Henüz fotoğraf yüklenmedi
+        </div>
+        {% endif %}
+      </div>
+      </div><!-- /#photosCollapse -->
+    </div>
+
+    <!-- ZAMAN ÇİZELGESİ -->
+    <div class="card shadow-sm d-print-none">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center collapsed"
+           role="button" data-bs-toggle="collapse" data-bs-target="#timelineCollapse"
+           aria-expanded="false" aria-controls="timelineCollapse" style="cursor:pointer;">
+        <h6 class="fw-bold mb-0"><i class="fas fa-history me-2 text-info"></i>İş Emri Zaman Çizelgesi</h6>
+        <i class="fas fa-chevron-down toggle-chevron text-muted"></i>
+      </div>
+      <div class="collapse" id="timelineCollapse">
+      <div class="card-body">
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot bg-primary"></div>
+            <div class="timeline-content">
+              <div class="fw-semibold small">İş Emri Açıldı – {{ wo.order_no }}</div>
+              <div class="text-muted" style="font-size:0.75rem">{{ wo.created_at | tr_datetime }} · {{ wo.receptionist.name if wo.receptionist else 'Sistem' }}</div>
+            </div>
+          </div>
+          {% for wp in wo.parts_used %}
+          <div class="timeline-item">
+            <div class="timeline-dot bg-warning"></div>
+            <div class="timeline-content">
+              <div class="fw-semibold small"><i class="fas fa-cog me-1 text-warning"></i>Parça: {{ wp.part.name }} ({{ wp.quantity }} {{ wp.part.unit or 'adet' }})</div>
+              <div class="text-muted" style="font-size:0.75rem">{{ wp.created_at | tr_datetime }}</div>
+            </div>
+          </div>
+          {% endfor %}
+          {% for op in wo.operations %}
+          <div class="timeline-item">
+            <div class="timeline-dot bg-success"></div>
+            <div class="timeline-content">
+              <div class="fw-semibold small"><i class="fas fa-wrench me-1 text-success"></i>{{ op.description }}</div>
+              <div class="text-muted" style="font-size:0.75rem">{{ op.created_at | tr_datetime }} · {{ op.created_by.name if op.created_by else '–' }}</div>
+            </div>
+          </div>
+          {% endfor %}
+          {% if wo.actual_delivery %}
+          <div class="timeline-item">
+            <div class="timeline-dot bg-dark"></div>
+            <div class="timeline-content">
+              <div class="fw-semibold small">Araç Teslim Edildi</div>
+              <div class="text-muted" style="font-size:0.75rem">{{ wo.actual_delivery | tr_datetime }}</div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      </div><!-- /#timelineCollapse -->
+    </div>
+
+  </div>
+</div>
+
+<style>
+  /* Açılır-kapanır kart başlıklarındaki ok göstergesi */
+  .card-header[data-bs-toggle="collapse"] .toggle-chevron { transition: transform .2s ease; }
+  .card-header[data-bs-toggle="collapse"].collapsed .toggle-chevron { transform: rotate(-90deg); }
+</style>
+
+<!-- DURUM GÜNCELLE — iş emrinin en altı -->
+<div class="card shadow-sm mt-3 d-print-none">
+  <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="fas fa-exchange-alt me-2 text-warning"></i>İş Emri Durumu</h6></div>
+  <div class="card-body">
+    {% set kalan = wo.invoice.remaining if wo.invoice else wo.balance_due %}
+    <form method="post" action="{{ url_for('work_orders.status', id=wo.id) }}"
+          class="d-flex flex-wrap gap-2">
+      {% for key, (label, color) in statuses %}
+      <button type="submit" name="status" value="{{ key }}"
+        class="btn flex-fill {% if wo.status == key %}btn-{{ color }} fw-bold{% else %}btn-outline-{{ color }}{% endif %}"
+        {% if key == 'completed' and kalan and kalan > 0 %}onclick="return confirm('⚠️ Bu iş emrinde kalan ödeme var: {{ kalan | currency }}\n\nYine de TAMAMLANDI olarak işaretlensin mi?')"{% endif %}>
+        {% if wo.status == key %}<i class="fas fa-check me-2"></i>{% endif %}{{ label }}
+      </button>
+      {% endfor %}
+    </form>
+  </div>
+</div>
+
+<!-- İşlem Düzenleme Modalı -->
+<div class="modal fade" id="editOpModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="editOpForm">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-pen me-2 text-primary"></i>İşlemi Düzenle</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label small fw-semibold">Yapılan İşlem Açıklaması</label>
+          <input type="text" name="description" id="editOpDesc" class="form-control mb-3" required>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold text-success mb-1">
+                <i class="fas fa-wrench me-1"></i>İşçilik Ücreti (TL)
+              </label>
+              <input type="text" name="labor_cost" id="editOpLabor" class="form-control text-end"
+                     placeholder="0,00" inputmode="decimal" maxlength="9" oninput="limitMoney(this)">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold text-warning mb-1">
+                <i class="fas fa-cog me-1"></i>Parça Ücreti (TL)
+              </label>
+              <input type="text" name="parts_cost" id="editOpParts" class="form-control text-end"
+                     placeholder="0,00" inputmode="decimal" maxlength="9" oninput="limitMoney(this)">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Vazgeç</button>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillService(val) {
+  if (val) {
+    document.getElementById('operationDesc').value = val;
+    document.getElementById('commonServiceSelect').value = '';
+  }
+}
+
+// İşlem düzenleme modalını aç ve mevcut değerlerle doldur
+document.querySelectorAll('.btn-edit-op').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    const clean = v => String(v).replace(/\.0+$/, '');   // "3500.0" -> "3500"
+    document.getElementById('editOpForm').action = this.dataset.action;
+    document.getElementById('editOpDesc').value   = this.dataset.desc;
+    document.getElementById('editOpLabor').value  = clean(this.dataset.labor);
+    document.getElementById('editOpParts').value  = clean(this.dataset.parts);
+    new bootstrap.Modal(document.getElementById('editOpModal')).show();
+  });
+});
+
+// İşçilik + Parça toplamını canlı hesapla
+// Para alanı temizleyici: sadece rakam + tek ondalık; tam kısım en fazla 6 hane,
+// ondalık en fazla 2 hane. Harf/sembol kabul edilmez (maks 999999,99).
+function limitMoney(el) {
+  let v = el.value.replace(/[^0-9.,]/g, '').replace(/,/g, '.');
+  const parts = v.split('.');
+  let intp = (parts[0] || '').slice(0, 6);
+  let dec  = parts.length > 1 ? '.' + parts.slice(1).join('').slice(0, 2) : '';
+  el.value = intp + dec;
+}
+
+// Ödeme tutarı: yazarken binlik nokta + ondalık virgül ile göster (50.000 / 50.000,50).
+function formatPayAmount(el) {
+  let v = el.value.replace(/[^0-9,]/g, '');         // sadece rakam ve virgül
+  const parts = v.split(',');
+  let intp = (parts[0] || '').replace(/^0+(?=\d)/, '').slice(0, 9);   // baştaki sıfırları at
+  let dec  = parts.length > 1 ? ',' + parts[1].slice(0, 2) : '';      // en fazla 2 ondalık
+  intp = intp.replace(/\B(?=(\d{3})+(?!\d))/g, '.');                  // binlik ayraç
+  el.value = intp + dec;
+}
+
+// Gönderirken binlik noktaları kaldır; virgül ondalık olarak backend'e gider (50.000,50 -> 50000,50).
+function normalizePayAmount(form) {
+  const inp = form.querySelector('input[name="amount"]');
+  if (inp) inp.value = inp.value.replace(/\./g, '');
+  return true;
+}
+
+function updateOpTotal() {
+  const labor = parseFloat(document.getElementById('opLaborInput').value) || 0;
+  const parts = parseFloat(document.getElementById('opPartsInput').value) || 0;
+  const total = labor + parts;
+  const display = document.getElementById('opTotalDisplay');
+  if (display) {
+    display.value = total.toLocaleString('tr-TR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
+}
+
+// Parça arama
+const partSearch = document.getElementById('partSearch');
+const partResults = document.getElementById('partResults');
+const selectedPartId = document.getElementById('selectedPartId');
+
+if (partSearch) {
+  let timeout;
+  partSearch.addEventListener('input', function() {
+    clearTimeout(timeout);
+    const q = this.value.trim();
+    if (q.length < 2) { partResults.classList.add('d-none'); return; }
+    timeout = setTimeout(() => {
+      fetch(`/api/parcalar/ara?q=${encodeURIComponent(q)}`)
+        .then(r => r.json())
+        .then(data => {
+          if (!data.length) { partResults.classList.add('d-none'); return; }
+          partResults.innerHTML = data.map(p =>
+            `<div class="dropdown-result-item" onclick="selectPart(${p.id},'${p.name.replace(/'/g,"\\'")}',${p.stock},'${p.price}')">
+              <div class="fw-semibold small">${p.name}</div>
+              <div class="text-muted" style="font-size:0.72rem">
+                Stok: <strong class="${p.stock === 0 ? 'text-danger' : p.stock <= 5 ? 'text-warning' : 'text-success'}">${p.stock} adet</strong>
+                ${p.barcode ? ' · ' + p.barcode : ''}
+              </div>
+            </div>`
+          ).join('');
+          partResults.classList.remove('d-none');
+        });
+    }, 300);
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!partResults.contains(e.target) && e.target !== partSearch)
+      partResults.classList.add('d-none');
+  });
+}
+
+function selectPart(id, name, stock, price) {
+  document.getElementById('partSearch').value = name;
+  document.getElementById('selectedPartId').value = id;
+  document.getElementById('partStock').textContent = `Stokta: ${stock} adet`;
+  document.getElementById('partStock').className = 'form-text small ' + (stock === 0 ? 'text-danger' : stock <= 5 ? 'text-warning' : 'text-success');
+  partResults.classList.add('d-none');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Panel – Menteş Otomotiv{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h4 class="page-title">Ana Panel</h4>
+    <p class="page-subtitle text-muted mb-0">Hoş geldiniz, {{ current_user.name }}</p>
+  </div>
+  {% if current_user.role in ('admin','receptionist','technician') %}
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('work_orders.new') }}" class="btn btn-primary">
+      <i class="fas fa-plus me-1"></i> İş Emri Oluştur
+    </a>
+    <a href="{{ url_for('appointments.new') }}" class="btn btn-outline-primary">
+      <i class="fas fa-calendar-plus me-1"></i> Randevu
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- STAT CARDS -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <a href="{{ url_for('work_orders.list') }}" class="text-decoration-none">
+      <div class="stat-card stat-card-blue">
+        <div class="stat-icon"><i class="fas fa-car"></i></div>
+        <div class="stat-value">{{ today_vehicles }}</div>
+        <div class="stat-label">Bugün Gelen</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{{ url_for('work_orders.list') }}" class="text-decoration-none">
+      <div class="stat-card stat-card-orange">
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+        <div class="stat-value">{{ pending }}</div>
+        <div class="stat-label">Bekleyen Araç</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{{ url_for('work_orders.completed') }}" class="text-decoration-none">
+      <div class="stat-card stat-card-green">
+        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-value">{{ completed_today }}</div>
+        <div class="stat-label">Bugün Biten</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{{ url_for('stock.list') }}?critical=1" class="text-decoration-none">
+      <div class="stat-card stat-card-red">
+        <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="stat-value">{{ critical_parts | length }}</div>
+        <div class="stat-label">Kritik Stok</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Bekleyen İş Emirleri -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="fas fa-clipboard-list me-2 text-primary"></i>Bekleyen İş Emirleri</h6>
+        <a href="{{ url_for('work_orders.list') }}" class="btn btn-sm btn-outline-primary">Tümünü Aç <i class="fas fa-arrow-right ms-1"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Emir No</th>
+              <th>Araç</th>
+              <th>Müşteri</th>
+              <th>Tarih</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wo in recent_orders %}
+            <tr onclick="window.location.href='{{ url_for('work_orders.detail', id=wo.id) }}'"
+                style="cursor:pointer">
+              <td><code class="small">{{ wo.order_no }}</code></td>
+              <td>
+                <strong>{{ wo.vehicle.plate }}</strong>
+                <div class="small text-muted">{{ wo.vehicle.brand }} {{ wo.vehicle.model }}</div>
+              </td>
+              <td class="small">{{ wo.customer.name }}</td>
+              <td class="small text-muted">{{ wo.created_at | tr_date }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">Bekleyen iş emri yok</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar info -->
+  <div class="col-lg-5">
+    <!-- Upcoming Appointments -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="fas fa-calendar-alt me-2 text-success"></i>Yaklaşan Randevular</h6>
+        {% if current_user.role in ('admin','receptionist') %}
+        <a href="{{ url_for('appointments.list') }}" class="btn btn-sm btn-outline-success">Tümü</a>
+        {% endif %}
+      </div>
+      <div class="card-body p-0">
+        {% for apt in upcoming_appointments %}
+        <div class="d-flex align-items-center p-3 border-bottom">
+          <div class="appt-time-badge me-3">
+            <div class="appt-day">{{ apt.appointment_datetime.strftime('%d') }}</div>
+            <div class="appt-month">{{ apt.appointment_datetime.strftime('%b') }}</div>
+          </div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold small">{{ apt.customer.name }}</div>
+            <div class="text-muted small">
+              <i class="fas fa-clock me-1"></i>{{ apt.appointment_datetime.strftime('%H:%M') }}
+              {% if apt.service_type %} · {{ apt.service_type }}{% endif %}
+            </div>
+          </div>
+          <span class="badge bg-{{ apt.status_color }}">{{ apt.status_display }}</span>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-3 small">Yaklaşan randevu yok</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Yaklaşan Hatırlatmalar -->
+    {% if upcoming_reminders %}
+    <div class="card shadow-sm mb-3 {% if overdue_reminders_count > 0 %}border-danger{% else %}border-warning{% endif %}">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="fas fa-bell me-2 text-warning"></i>Servis Hatırlatmaları
+          {% if overdue_reminders_count > 0 %}<span class="badge bg-danger ms-1">{{ overdue_reminders_count }} gecikti</span>{% endif %}
+        </h6>
+        <a href="{{ url_for('reminders.list') }}" class="btn btn-sm btn-outline-warning">Tümü</a>
+      </div>
+      <div class="card-body p-0">
+        {% for r in upcoming_reminders %}
+        <a href="{{ url_for('vehicles.detail', id=r.vehicle.id) }}" class="text-decoration-none text-dark">
+          <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
+            <div>
+              <div class="fw-semibold small">{{ r.service_type }} – {{ r.vehicle.plate }}</div>
+              <div class="text-muted small">{{ r.customer.name }}</div>
+            </div>
+            <span class="badge bg-{{ r.status_color }}">{{ r.status_label }}</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Critical Stock -->
+    {% if critical_parts %}
+    <div class="card shadow-sm border-warning">
+      <div class="card-header bg-warning bg-opacity-10 border-warning">
+        <h6 class="fw-bold mb-0 text-warning"><i class="fas fa-exclamation-triangle me-2"></i>Kritik Stok Uyarısı</h6>
+      </div>
+      <div class="card-body p-0">
+        {% for part in critical_parts[:5] %}
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+          <div>
+            <div class="small fw-semibold">{{ part.name }}</div>
+            <div class="text-muted" style="font-size:0.75rem">Min: {{ part.critical_stock_level }} adet</div>
+          </div>
+          <span class="badge bg-danger">{{ part.stock_quantity }} adet</span>
+        </div>
+        {% endfor %}
+        {% if critical_parts | length > 5 %}
+        <div class="text-center py-2">
+          <a href="{{ url_for('stock.list') }}?critical=1" class="small text-warning">+{{ critical_parts|length - 5 }} daha görüntüle</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

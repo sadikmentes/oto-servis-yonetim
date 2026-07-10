@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Parça Düzenle' if part else 'Yeni Parça' }} – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('stock.list') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h4 class="page-title mb-0">{{ 'Parça Düzenle' if part else 'Yeni Parça Ekle' }}</h4>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <form method="POST">
+          <div class="row g-3">
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Parça Adı <span class="text-danger">*</span></label>
+              <input type="text" name="name" class="form-control form-control-lg" required autofocus
+                     value="{{ part.name if part else '' }}"
+                     placeholder="Yağ filtresi, fren balatası, akü...">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Kategori</label>
+              <select name="category" class="form-select">
+                {% for cat in PART_CATEGORIES %}
+                <option value="{{ cat }}" {% if part and part.category == cat %}selected{% elif not part and cat == 'Diğer' %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            {% if not part %}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Mevcut Stok</label>
+              <div class="input-group">
+                <input type="number" name="stock_quantity" class="form-control" min="0" value="0">
+                <span class="input-group-text">adet</span>
+              </div>
+            </div>
+            {% else %}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Mevcut Stok</label>
+              <div class="form-control bg-light fw-bold fs-5 {% if part.is_critical %}text-danger{% else %}text-success{% endif %}">
+                {{ part.stock_quantity }} adet
+              </div>
+            </div>
+            {% endif %}
+
+            {% if current_user.role != 'technician' %}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Alış Fiyatı</label>
+              <div class="input-group">
+                <input type="number" name="purchase_price" class="form-control" step="0.01" min="0"
+                       value="{{ '%.2f'|format(part.purchase_price) if part else '0' }}">
+                <span class="input-group-text">TL</span>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Satış Fiyatı</label>
+              <div class="input-group">
+                <input type="number" name="sale_price" class="form-control" step="0.01" min="0"
+                       value="{{ '%.2f'|format(part.sale_price) if part else '0' }}">
+                <span class="input-group-text">TL</span>
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Kritik Uyarı Seviyesi</label>
+              <div class="input-group">
+                <input type="number" name="critical_stock_level" class="form-control" min="0"
+                       value="{{ part.critical_stock_level if part else '5' }}">
+                <span class="input-group-text">adet</span>
+              </div>
+              <div class="form-text">Stok bunun altına düşünce uyarı verir</div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Not (opsiyonel)</label>
+              <textarea name="notes" class="form-control" rows="2"
+                        placeholder="Marka, uyumlu araçlar veya başka açıklama...">{{ part.notes if part else '' }}</textarea>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="fas fa-save me-1"></i> {{ 'Güncelle' if part else 'Stoka Ekle' }}
+            </button>
+            <a href="{{ url_for('stock.list') }}" class="btn btn-outline-secondary">İptal</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {% if part %}
+  <!-- Sağ Kolon: Stok hareketi -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white">
+        <h6 class="fw-bold mb-0"><i class="fas fa-exchange-alt me-2 text-primary"></i>Stok Hareketi</h6>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('stock.movement', id=part.id) }}" class="row g-2">
+          <div class="col-12">
+            <div class="btn-group w-100" role="group">
+              <input type="radio" class="btn-check" name="movement_type" value="in" id="typeIn" checked>
+              <label class="btn btn-outline-success" for="typeIn"><i class="fas fa-plus me-1"></i>Giriş</label>
+              <input type="radio" class="btn-check" name="movement_type" value="out" id="typeOut">
+              <label class="btn btn-outline-danger" for="typeOut"><i class="fas fa-minus me-1"></i>Çıkış</label>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Miktar</label>
+            <div class="input-group">
+              <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+              <span class="input-group-text">adet</span>
+            </div>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary w-100">
+              <i class="fas fa-save me-1"></i> Kaydet
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {% if movements %}
+      <div class="card-footer bg-white">
+        <div class="small fw-semibold text-muted mb-2">Son Hareketler</div>
+        {% for m in movements[:5] %}
+        <div class="d-flex align-items-center justify-content-between border-bottom py-1">
+          {% if m.movement_type == 'in' %}
+          <span class="badge bg-success">+{{ m.quantity }}</span>
+          {% else %}
+          <span class="badge bg-danger">-{{ m.quantity }}</span>
+          {% endif %}
+          <span class="small text-muted">{{ m.created_at | tr_date }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

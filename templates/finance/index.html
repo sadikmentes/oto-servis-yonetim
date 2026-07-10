@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Ciro – Menteş Otomotiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h4 class="page-title"><i class="fas fa-lira-sign text-success me-2"></i>Ciro</h4>
+    <p class="text-muted mb-0">Tamamlanan işlerden kazandıkların</p>
+  </div>
+</div>
+
+<!-- BÜYÜK GELİR KARTLARI -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card stat-card-blue">
+      <div class="stat-icon"><i class="fas fa-calendar-day"></i></div>
+      <div class="stat-value">{{ today_rev | currency }}</div>
+      <div class="stat-label">Bugün</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card stat-card-orange">
+      <div class="stat-icon"><i class="fas fa-calendar-week"></i></div>
+      <div class="stat-value">{{ week_rev | currency }}</div>
+      <div class="stat-label">Bu Hafta</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card stat-card-green">
+      <div class="stat-icon"><i class="fas fa-calendar-alt"></i></div>
+      <div class="stat-value">{{ month_rev | currency }}</div>
+      <div class="stat-label">Bu Ay</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card stat-card-purple">
+      <div class="stat-icon"><i class="fas fa-coins"></i></div>
+      <div class="stat-value">{{ total_rev | currency }}</div>
+      <div class="stat-label">Toplam</div>
+    </div>
+  </div>
+</div>
+
+<!-- SON TAMAMLANAN İŞLER -->
+<div class="card shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0"><i class="fas fa-check-circle me-2 text-success"></i>Son Tamamlanan İşler</h6>
+    <a href="{{ url_for('work_orders.completed') }}" class="btn btn-sm btn-outline-success">Tümünü Gör</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Tarih</th>
+          <th>Araç</th>
+          <th>Müşteri</th>
+          <th>Yapılan İş</th>
+          <th class="text-end">Tutar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for wo in recent_completed %}
+        <tr style="cursor:pointer" onclick="location.href='{{ url_for('work_orders.detail', id=wo.id) }}'">
+          <td class="small text-muted text-nowrap">{{ (wo.actual_delivery or wo.updated_at) | tr_date }}</td>
+          <td>
+            <span class="plate-badge-sm">{{ wo.vehicle.plate }}</span>
+            <div class="small text-muted">{{ wo.vehicle.brand }} {{ wo.vehicle.model }}</div>
+          </td>
+          <td class="small">{{ wo.customer.name }}</td>
+          <td class="small text-muted" style="max-width:300px">
+            {% if wo.operations %}
+              {{ wo.operations[0].description[:60] }}{% if wo.operations|length > 1 %} <span class="badge bg-light text-dark">+{{ wo.operations|length - 1 }}</span>{% endif %}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="text-end fw-bold text-success">{{ wo.total_cost | currency }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-5">
+          <i class="fas fa-receipt fa-3x mb-3 d-block opacity-25"></i>
+          Henüz tamamlanmış iş yok.<br>
+          <span class="small">İş emirlerini tamamladıkça burada gözükecek.</span>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

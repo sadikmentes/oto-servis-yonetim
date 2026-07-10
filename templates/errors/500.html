@@ -1,0 +1,12 @@
+{% extends "errors/base_error.html" %}
+{% block title %}500 – Sunucu Hatası{% endblock %}
+{% block content %}
+  <div class="error-icon text-danger"><i class="fas fa-server"></i></div>
+  <div class="error-code">500</div>
+  <h4 class="mt-2">Sunucu Hatası</h4>
+  <p class="text-muted">
+    Beklenmedik bir hata oluştu. Teknik ekip bilgilendirildi.
+    <br>Lütfen kısa süre sonra tekrar deneyin.
+  </p>
+  {# Production'da stack trace GÖSTERİLMEZ — hata log dosyasına yazılır #}
+{% endblock %}
